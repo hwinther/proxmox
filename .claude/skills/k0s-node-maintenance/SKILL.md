@@ -67,6 +67,8 @@ Then plan for all of it:
    - Don't drain until every cluster is healthy on its new primary. There is no WAL archive, so an unplanned failover can wedge in `pg_rewind`.
    - Make sure the replica is **not** on the next node to be drained.
 3. **RabbitMQ:** it has a PDB with maxUnavailable 1 and only *preferred* anti-affinity, so check that two members don't end up on the nodes you drain.
+   - **Ready is not enough.** Before a drain, and before and after planned network work (such as moving the router VM), run `rabbitmq-diagnostics metadata_store_status` on every member (the user runs it). Each must list all three members, with one leader. `[]` means its metadata store has stopped: fix that first (`RabbitmqMetadataStoreDown` in homelab-alert-triage).
+   - Without quorum, a deleted or evicted member can hang in its preStop hook for up to 7 days.
 4. **Hibernated games:** expect no backups; that's fine.
 5. **Shutdown of everything:** `flux suspend kustomization postgres-cnpg-production` **before** annotating CNPG hibernation, because Flux strips the annotation. Follow `return-from-shutdown.md`.
 6. Take a k0s backup on the leader before an upgrade.

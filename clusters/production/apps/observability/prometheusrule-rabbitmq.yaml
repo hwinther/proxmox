@@ -21,6 +21,20 @@ spec:
       annotations:
         summary: "RabbitMQ node {{ $labels.pod }} is down"
         description: "Prometheus cannot scrape RabbitMQ node {{ $labels.pod }} for >5m."
+    # The Khepri metadata store can stop on a pod that stays Ready, because the readiness probe only
+    # checks the AMQP port. The pod then stops exporting the metrics of the "coordination" Raft
+    # system. Don't use the rabbit_khepri commit index here: a healthy member may not export it.
+    - alert: RabbitmqMetadataStoreDown
+      expr: |
+        up{job="observability-production/rabbitmq"} == 1
+        unless on (namespace, pod)
+        rabbitmq_raft_wal_files{ra_system="coordination"}
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "RabbitMQ metadata store is not running on {{ $labels.pod }}"
+        description: "{{ $labels.pod }} can be scraped, but has exported no metadata store (Khepri) metrics for >5m. It may still be Ready. If two of three members are affected, the cluster has no metadata quorum. Check rabbitmq-diagnostics metadata_store_status on every member. Do not delete the pod: its preStop hook can wait for quorum for up to 7 days. See the homelab-alert-triage skill."
   - name: rabbitmq.alarms
     rules:
     - alert: RabbitmqMemoryAlarmActive
