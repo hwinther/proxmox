@@ -210,7 +210,9 @@ Seen in the 2026-11-08 production run (1.35.8 → 1.36.6, 17:15–17:23, ~8 min)
 
 - The plan status names the node and the reason (download, checksum, restart).
 - Alpine controllers run k0s under OpenRC. If a node has the new binary but the service didn't come back:
-  `rc-service k0scontroller restart` (or `k0sworker`) on that node.
+  stop it, wait until the old process is gone, then start it:
+  `rc-service k0scontroller stop; while ps -o args | grep -q "[k]0s controller"; do sleep 2; done; rc-service k0scontroller start`
+  (use `k0sworker` and `[k]0s worker` on workers). A plain `restart` can race the slow shutdown and leave the service stopped.
 - After an upgrade that also brought OS package updates, reboot Alpine nodes so the running kernel
   matches `/lib/modules` (see the NFS/nfsv4 kernel-module incident).
 - To abandon a plan: `kubectl delete plan autopilot`. Nodes already upgraded stay upgraded.
