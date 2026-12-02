@@ -24,13 +24,15 @@ Host-side commands (SSH, sysfs, sysctl, `helm install`, `qm`) are usually blocke
 
 ## Node sizes (allocatable)
 
-| node | cores | role |
-|---|---|---|
-| prod01 | 8 | largest; absorbs load |
-| prod02 | 2 | keep light |
-| prod03 | 6 | `node.wsh.no/gameserver=true` |
-| prod04 | 6 (low memory) | gameserver label |
-| prod05 | 2 | `topology.wsh.no/colocated-with=truenas`; NAS-adjacent workloads prefer it |
+| node | cores | memory | role |
+|---|---|---|---|
+| prod01 | 8 | 8 GiB | most CPU, but little free memory: check `node_memory_MemAvailable_bytes` before sending it large pods |
+| prod02 | 2 | 8 GiB | keep light |
+| prod03 | 6 | 16 GiB | `node.wsh.no/gameserver=true` |
+| prod04 | 3 | 16 GiB | gameserver label |
+| prod05 | 2 | 8 GiB | `topology.wsh.no/colocated-with=truenas`; NAS-adjacent workloads prefer it |
+
+Sizes as of 2026-12-02. Each production node VM is on its own Proxmox host; check with the `proxmox_vm_maxmem_bytes` query below.
 
 The two 2-core nodes should not run much. The game servers on prod03/04 and the NAS-colocated stack on prod05 are intentional.
 
@@ -66,12 +68,14 @@ Then plan for all of it:
    - If not: `kubectl -n <ns> patch cluster <name> --subresource=status --type=merge -p '{"status":{"targetPrimary":"<replica pod>"}}'`. The `kubectl cnpg` plugin is not installed.
    - Don't drain until every cluster is healthy on its new primary. There is no WAL archive, so an unplanned failover can wedge in `pg_rewind`.
    - Make sure the replica is **not** on the next node to be drained.
+   - **A cordon alone can trigger a switchover.** Cordoning a node only to keep pods off it during someone else's drain moved a test cluster's primary away from it (2026-12-01). Expect that, or don't cordon a node that holds primaries.
 3. **RabbitMQ:** it has a PDB with maxUnavailable 1 and only *preferred* anti-affinity, so check that two members don't end up on the nodes you drain.
    - **Ready is not enough.** Before a drain, and before and after planned network work (such as moving the router VM), run `rabbitmq-diagnostics metadata_store_status` on every member (the user runs it). Each must list all three members, with one leader. `[]` means its metadata store has stopped: fix that first (`RabbitmqMetadataStoreDown` in homelab-alert-triage).
    - Without quorum, a deleted or evicted member can hang in its preStop hook for up to 7 days.
 4. **Hibernated games:** expect no backups; that's fine.
 5. **Shutdown of everything:** `flux suspend kustomization postgres-cnpg-production` **before** annotating CNPG hibernation, because Flux strips the annotation. Follow `return-from-shutdown.md`.
 6. Take a k0s backup on the leader before an upgrade.
+7. **When the other nodes are nearly full, drain in stages.** `kubectl drain --pod-selector '<label> notin (...)'` moves the small pods first; then move the large ones (game servers, RabbitMQ members, storage) one at a time and check where each lands. Keep cordons short: backup pods pinned to a cordoned node pend, and a Job with `activeDeadlineSeconds` fails.
 
 ## Autopilot upgrades (k0s version)
 
@@ -99,8 +103,9 @@ Kubernetes never moves running pods, so the last node back stays empty while oth
 3. To steer placement, cordon the full nodes around the restart, then uncordon. Default scoring sends pods to the emptiest node.
 4. If prod05 came back empty, delete the NAS-colocated pods so they return to it by preference.
 5. **Never move CNPG instance pods** for balancing. For RabbitMQ, move the operator, not the members.
-6. Watch memory when moving game pods: their affinity is only preferred, and large ones overload prod04.
+6. Watch memory when moving game pods: their affinity is only preferred, so a large one can land on a node without the memory for it.
 7. Afterwards, Pending backup Jobs schedule by themselves. Check with `kubectl get jobs -A | grep -v Complete`.
+8. **Backup pods still Pending with "Insufficient cpu"** means their app's node is full of requests. Restart a few Deployments with large CPU requests and small memory use (operators, controllers) so they move to a node with room. On 2026-12-02 seven backups had pended for 12–14 hours on prod05 and prod02, and moving three 100–300m controllers cleared them.
 
 ## Node VM changes (Proxmox)
 
@@ -109,6 +114,8 @@ Kubernetes never moves running pods, so the last node back stays empty while oth
 - **Migrating a VM with a local ZFS disk** is offline, and the target needs the same storage ID.
   - A thick zvol on a nearly full pool fails the snapshot. Set `refreservation=none` on the source, then `auto` on the target.
   - Start the migration from the PVE task or API, not an SSH session that may drop.
+  - **Cloud-init snippets are not migrated.** The node VMs use `cicustom` files on `local:snippets`. Copy every file named in `qm config <id> | grep cicustom` to the same path on the target before starting, or the start fails with `volume 'local:snippets/...' does not exist`.
+  - **Limit the bandwidth when the target has one 1 Gbit NIC shared with the router** (shuttle01): `qm migrate <id> <target> --bwlimit <KiB/s>`. Check the task log for the real rate; the 2026-12-02 move of prod04 ran at the full ~111 MiB/s.
 - Avoid Realtek r8169 NICs for node hosts (VXLAN offload bug). If one must be used, disable offloads and persist that.
 
 ## k0s-managed charts and extensions
