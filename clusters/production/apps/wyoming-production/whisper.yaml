@@ -30,6 +30,26 @@ spec:
         app.kubernetes.io/component: speech-to-text
     spec:
       automountServiceAccountToken: false
+      # Latency is CPU-bound: on a 2-vCPU node (i5-6600) a 2.6 s command took 6.5-7 s end to end,
+      # 4.1 s in a bare faster-whisper run (beam 5; beam 1 saved under 20 % and doubled a word).
+      # Prefer the nodes with the most free cores; prod01 has 8 but no memory headroom (2026-12-03).
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - k0s-prod03
+          - weight: 50
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - k0s-prod04
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -83,7 +103,8 @@ spec:
         resources:
           requests:
             cpu: 300m
-            memory: 1200Mi
+            # Measured ~1.45 GiB working set with nb-whisper-small loaded.
+            memory: 1536Mi
           limits:
             cpu: "4"
             memory: 3Gi
