@@ -39,6 +39,7 @@ sudo k0s start
 
 Optional:
 
+- **`--profile=controller`** — **use this for every production controller+worker.** It selects the `controller` worker profile from [`production/k0s.yaml`](production/k0s.yaml), which reserves memory for etcd, kube-apiserver and k0s. Those run outside pods, and without the reservation the scheduler packs the node full.
 - **`--no-taints`** — skip default control-plane taints so general workloads schedule without extra tolerations (common in small clusters).
 - **`--kubelet-extra-args='--hostname-override=k0s-prodNN.k0s.wsh.no'`** — if you want the **Node** object name to be the FQDN; otherwise kubelet typically uses the short nodename from `/etc/hostname`.
 

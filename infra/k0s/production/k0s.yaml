@@ -12,6 +12,9 @@
 #   k0s helm-uninstall it, even with the Chart CR finalizer stripped (took down Cilium 2026-11-08).
 # - The kubeProxy.* and kuberouter.* blocks are k0s defaults; both are inactive
 #   (kubeProxy.disabled: true, provider: custom).
+# - spec.workerProfiles.controller is used by the kubelet on these three nodes only when their
+#   k0s service runs with `--profile=controller` (rollout steps: docs/backlog.md, "Reserve memory
+#   for the control plane"). Until that rollout is done, this file is ahead of the live config.
 apiVersion: k0s.k0sproject.io/v1beta1
 kind: ClusterConfig
 metadata:
@@ -76,6 +79,23 @@ spec:
     provider: custom
     serviceCIDR: 10.96.0.0/12
   scheduler: {}
+  # Kubelet overrides for the controller+worker nodes (k0s service flag `--profile=controller`).
+  # etcd, kube-apiserver, konnectivity and k0s run outside pods, so without a reservation the
+  # scheduler and the kubepods cgroup think the whole VM is free for pods. On 2026-12-02 Loki and
+  # Alertmanager landed on prod01 (8 GiB, ~1.3 GiB free), the VM thrashed for 7 minutes and its
+  # API endpoint stopped answering; the OOM killer never fired.
+  # With these values allocatable is capacity - 2.5 GiB - the 100Mi eviction threshold, and the
+  # kubepods cgroup is capped at capacity - 2.5 GiB, so pods hit their own OOM before the control
+  # plane starves. Non-pod memory on the controllers averaged 2.3-3.3 GiB over the week before.
+  # evictionHard is left at the kubelet defaults on purpose: setting it partly can drop the other
+  # thresholds.
+  workerProfiles:
+  - name: controller
+    values:
+      systemReserved:
+        memory: 1Gi
+      kubeReserved:
+        memory: 1536Mi
   storage:
     etcd:
       ca:
