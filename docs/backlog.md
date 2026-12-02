@@ -130,6 +130,15 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** nothing unless the owner asks. It needs object storage first (Ceph RGW was deferred).
 - **Note:** a CNPG chart bump restarts every instance, the primary in place, so expect a few minutes without the database.
 
+## Home Assistant voice
+
+### 16. Wyoming STT/TTS for the Assist pipeline (new 2026-12-02)
+
+- **State:** `wyoming-production` runs `wyoming-whisper` (NbAiLab/nb-whisper-small, int8, CPU) and `wyoming-piper` (Norwegian voice), reachable only from the HA pod. Both run as uid 1000 although the upstream images assume root; that is unverified until the pods start.
+- **Do (after merge):** confirm both pods are Ready and the model download landed on the PVC; add the two Wyoming integrations in HA (`whisper.wyoming-production.svc.cluster.local:10300`, `piper.wyoming-production.svc.cluster.local:10200`); build a Norwegian Assist pipeline and time a few commands from the phone app. If small is too inaccurate, try `NbAiLab/nb-whisper-medium` (about 3x CPU). If CPU latency is too high, the fallback is a GPU node VM (passthrough, NVIDIA toolkit configured for k0s's containerd path).
+- **Later:** an ESPHome voice satellite needs HA -> device:6053 (covered by HA's world egress) and device -> HA's internal URL for TTS audio.
+- **Done when:** a spoken command from the phone app returns in about 2 seconds or less with correct Norwegian text.
+
 ## Monitoring
 
 ### 17. Unbound on OPNsense (guest-network resolver)

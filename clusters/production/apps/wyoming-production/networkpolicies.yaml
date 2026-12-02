@@ -1,0 +1,55 @@
+# Ingress: only the Home Assistant pod, on the Wyoming ports. HA's own egress policy already allows any
+# namespace labelled home-assistant.wsh.no/integration=true (see namespace.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-home-assistant-to-wyoming
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values:
+      - whisper
+      - piper
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: home-assistant-production
+      podSelector:
+        matchLabels:
+          app: home-assistant
+    ports:
+    - port: 10300
+      protocol: TCP
+    - port: 10200
+      protocol: TCP
+---
+# Egress: model and voice downloads from Hugging Face (huggingface.co plus its CDN hosts), HTTPS only.
+# Needed on the first start and when a new voice is picked in HA; cached afterwards on the PVCs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-model-download
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values:
+      - whisper
+      - piper
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.169.254/32
+    ports:
+    - port: 443
+      protocol: TCP

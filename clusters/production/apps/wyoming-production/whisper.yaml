@@ -1,0 +1,131 @@
+# Speech-to-text for the Home Assistant Assist pipeline, over the Wyoming protocol (TCP 10300).
+# HA connects with the Wyoming integration: host whisper.wyoming-production.svc.cluster.local, port 10300.
+# No HTTPRoute: only the HA pod talks to it (networkpolicies.yaml).
+#
+# Model: NbAiLab/nb-whisper-small (Norwegian National Library fine-tune, Apache-2.0). The repo root is
+# already a CTranslate2 model (model.bin, config.json, tokenizer.json, preprocessor_config.json), so
+# faster-whisper downloads it by repo id on first start (~1 GB) into the PVC; later starts load from
+# the cache. Quality ladder if small disappoints: NbAiLab/nb-whisper-medium (~3 GB, roughly 3x CPU).
+# CPU-only cluster: int8 compute type. Commands are a few seconds of audio, so the model stays loaded
+# (unlike a batch service it must not unload when idle).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whisper
+  namespace: wyoming-production
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  # Recreate: the model-cache PVC is RWO ceph-rbd; a rolling update would deadlock on the mount.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: whisper
+  template:
+    metadata:
+      labels:
+        app: whisper
+        app.kubernetes.io/name: wyoming-whisper
+        app.kubernetes.io/component: speech-to-text
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: whisper
+        image: docker.io/rhasspy/wyoming-whisper:3.9.1@sha256:ac3fdbdb4d6d7c5899634a63cfe4bac78634d27c7a1b061b2bb5d8f1054853b5
+        # The image entrypoint adds --uri tcp://0.0.0.0:10300, --data-dir /data and --device cpu.
+        args:
+        - --stt-library
+        - faster-whisper
+        - --model
+        - NbAiLab/nb-whisper-small
+        - --language
+        - "no"
+        - --compute-type
+        - int8
+        env:
+        # The image sets HF_HOME and XDG_CACHE_HOME to /data; HOME too, so nothing writes outside the PVC.
+        - name: HOME
+          value: /data
+        - name: TZ
+          value: Europe/Oslo
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: wyoming
+          containerPort: 10300
+          protocol: TCP
+        # The server listens only after the model is loaded; the first start downloads it.
+        startupProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 10
+          failureThreshold: 60
+        readinessProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 30
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 300m
+            memory: 1200Mi
+          limits:
+            cpu: "4"
+            memory: 3Gi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: whisper-data
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: whisper-data
+  namespace: wyoming-production
+  labels:
+    app: whisper
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      # Room for nb-whisper-medium (~3 GB) next to small without a resize.
+      storage: 8Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whisper
+  namespace: wyoming-production
+spec:
+  type: ClusterIP
+  selector:
+    app: whisper
+  ports:
+  - name: wyoming
+    port: 10300
+    targetPort: wyoming
+    protocol: TCP

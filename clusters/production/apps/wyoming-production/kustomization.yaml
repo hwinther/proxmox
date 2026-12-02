@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# namespace: is required by the netpol-baseline component (its policies carry no namespace).
+namespace: wyoming-production
+components:
+- ../../../../bases/netpol-baseline
+resources:
+- namespace.yaml
+- whisper.yaml
+- piper.yaml
+- networkpolicies.yaml

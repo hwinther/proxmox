@@ -164,6 +164,7 @@ updates:
   - "/clusters/production/apps/node-red-production"
   - "/clusters/production/apps/mosquitto-production"
   - "/clusters/production/apps/esp-poller-production"
+  - "/clusters/production/apps/wyoming-production"
   - "/clusters/production/apps/pbs-browser-production"
   - "/clusters/production/apps/devops-report"
   - "/clusters/production/apps/skylens-production"
