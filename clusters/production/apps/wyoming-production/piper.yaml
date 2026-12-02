@@ -1,0 +1,123 @@
+# Text-to-speech for the Home Assistant Assist pipeline, over the Wyoming protocol (TCP 10200).
+# HA connects with the Wyoming integration: host piper.wyoming-production.svc.cluster.local, port 10200.
+# No HTTPRoute: only the HA pod talks to it (networkpolicies.yaml).
+#
+# Voices download from huggingface.co/rhasspy/piper-voices on first use into the PVC. Norwegian voices:
+# no_NO-talesyntese-medium (default below) and no_NO-nvcc-medium; HA's pipeline settings pick either.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piper
+  namespace: wyoming-production
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  # Recreate: the voice-cache PVC is RWO ceph-rbd; a rolling update would deadlock on the mount.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: piper
+  template:
+    metadata:
+      labels:
+        app: piper
+        app.kubernetes.io/name: wyoming-piper
+        app.kubernetes.io/component: text-to-speech
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: piper
+        image: docker.io/rhasspy/wyoming-piper:2.5.4@sha256:333622ab9e4bcd00c80a37219b90a1a9d6aa3fd1ad34e0a6e3bddd36ee999efd
+        # The image entrypoint adds --uri tcp://0.0.0.0:10200 and --data-dir /data.
+        args:
+        - --voice
+        - no_NO-talesyntese-medium
+        env:
+        - name: HOME
+          value: /data
+        - name: XDG_CACHE_HOME
+          value: /data
+        - name: HF_HOME
+          value: /data
+        - name: TZ
+          value: Europe/Oslo
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: wyoming
+          containerPort: 10200
+          protocol: TCP
+        # The server listens only after the default voice is loaded; the first start downloads it.
+        startupProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 10
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: wyoming
+          periodSeconds: 30
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: "2"
+            memory: 1Gi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: piper-data
+      - name: tmp
+        emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: piper-data
+  namespace: wyoming-production
+  labels:
+    app: piper
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: piper
+  namespace: wyoming-production
+spec:
+  type: ClusterIP
+  selector:
+    app: piper
+  ports:
+  - name: wyoming
+    port: 10200
+    targetPort: wyoming
+    protocol: TCP

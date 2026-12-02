@@ -34,6 +34,8 @@ resources:
 - mosquitto-production
 - node-red-production
 - esp-poller-production
+# Wyoming STT/TTS (whisper + piper) for the Home Assistant Assist pipeline; HA-only, no route.
+- wyoming-production
 - pbs-browser-production
 # Daily repository report from wshno/devops (signed OCI artifact, served behind Authelia).
 - devops-report

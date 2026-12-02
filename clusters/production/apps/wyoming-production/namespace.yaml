@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wyoming-production
+  labels:
+    app.kubernetes.io/part-of: production
+    # Opts this namespace into Home Assistant's egress policy
+    # (home-assistant-production/networkpolicies.yaml). The ingress side is
+    # networkpolicies.yaml in this directory.
+    home-assistant.wsh.no/integration: "true"
