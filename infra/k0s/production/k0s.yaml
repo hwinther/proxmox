@@ -12,9 +12,12 @@
 #   k0s helm-uninstall it, even with the Chart CR finalizer stripped (took down Cilium 2026-11-08).
 # - The kubeProxy.* and kuberouter.* blocks are k0s defaults; both are inactive
 #   (kubeProxy.disabled: true, provider: custom).
-# - spec.workerProfiles.controller is used by the kubelet on these three nodes only when their
-#   k0s service runs with `--profile=controller` (rollout steps: docs/backlog.md, "Reserve memory
-#   for the control plane"). Until that rollout is done, this file is ahead of the live config.
+# - spec.workerProfiles.controller is live on all three since 2026-12-02: each k0s service runs with
+#   `--profile=controller` (command_args in /etc/init.d/k0scontroller). Only the controller leader
+#   writes the worker-config-<profile>-<k8s minor> ConfigMap from its static file, so a profile change
+#   needs this file on all three and a restart of each before any node uses a new profile.
+#   Restart with stop, wait for the process to exit, then start; a plain `rc-service ... restart` can
+#   leave the service stopped.
 apiVersion: k0s.k0sproject.io/v1beta1
 kind: ClusterConfig
 metadata:
