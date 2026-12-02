@@ -30,6 +30,17 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do (host):** during or right after the next episode, collect `zpool iostat -w`, `zpool status`, the trim and scrub schedule and `dmesg` for the NVMe on office-pve-amd, and the etcd "slow disk" lines in `/var/log/k0s.log` on prod01.
 - **Done when:** the cause is named in the `homelab-alert-triage` skill row, with a fix or a decision to accept it.
 
+### 5a. Reserve memory for the control plane
+
+- **State (2026-12-02):** 18:32-18:39 UTC `k0s-prod01` froze after a chart rollout recreated Loki and Alertmanager there. Before the rollout the 8 GiB VM had only ~1.3 GiB free. It had no swap. Load went to 63 and 112 processes were blocked. Major page faults went from 8 to 170/s. The VM's CPU went to 90 %, while host and VM IO pressure stayed near 0. The OOM killer never fired, and the API on 10.20.13.11 timed out until the taint manager evicted the pods. The controllers reserve no memory, so allocatable is the whole VM minus 100Mi. The memory that etcd, kube-apiserver and k0s use outside pods averaged 2.3-3.3 GiB.
+- **Change in git:** `infra/k0s/production/k0s.yaml` has a `controller` worker profile with `systemReserved` 1Gi and `kubeReserved` 1536Mi. It takes effect only when the k0s service on prod01/02/03 runs with `--profile=controller`.
+- **Do (owner, host-side), one controller at a time, with `scripts/k0s-reconverge-check.sh` giving GO between each restart:**
+  1. Add the `workerProfiles` block to `/etc/k0s/k0s.yaml` on all three controllers, then restart k0s on each (`rc-service k0scontroller restart`). Only the leader writes the profile ConfigMap, so restart all three. Check it exists: `kubectl -n kube-system get cm worker-config-controller-1.36`.
+  2. On each controller, add `--profile=controller` to the k0s service arguments. Check `grep command_args /etc/init.d/k0scontroller` first. Then restart and wait for GO.
+  3. Check: `kubectl get node <n> -o jsonpath='{.status.allocatable.memory}'` is about 2.5 GiB below capacity on the three controllers.
+- **Before step 2 on prod01:** valheim-jotunheim (~2.1 GiB) is still on prod01, and the pods there used ~4.6 GiB on average. The new cap is ~5.2 GiB. Do prod01 after the server is switched off, or move Loki or Alertmanager first.
+- **Done when:** all three controllers report the reduced allocatable memory, and their live `/etc/k0s/k0s.yaml` matches the file in git.
+
 ### 6. Nightly IO alert on the backup host
 
 - **State:** the PSI-based `NodeDiskIOSaturation` fires on pbs-ks every night from about 23:20 UTC for 15–120 minutes. It is a real stall on the two slow datastore disks, most likely PBS garbage collection or verify. The job is not confirmed.

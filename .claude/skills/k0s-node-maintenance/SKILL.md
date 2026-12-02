@@ -26,7 +26,7 @@ Host-side commands (SSH, sysfs, sysctl, `helm install`, `qm`) are usually blocke
 
 | node | cores | memory | role |
 |---|---|---|---|
-| prod01 | 8 | 8 GiB | most CPU, but little free memory: check `node_memory_MemAvailable_bytes` before sending it large pods |
+| prod01 | 8 | 8 GiB | most CPU, but little free memory: check `node_memory_MemAvailable_bytes` before sending it large pods. Running out of memory freezes the whole controller (see the alert-triage row) |
 | prod02 | 2 | 8 GiB | keep light |
 | prod03 | 6 | 16 GiB | `node.wsh.no/gameserver=true` |
 | prod04 | 3 | 16 GiB | gameserver label |
@@ -103,7 +103,7 @@ Kubernetes never moves running pods, so the last node back stays empty while oth
 3. To steer placement, cordon the full nodes around the restart, then uncordon. Default scoring sends pods to the emptiest node.
 4. If prod05 came back empty, delete the NAS-colocated pods so they return to it by preference.
 5. **Never move CNPG instance pods** for balancing. For RabbitMQ, move the operator, not the members.
-6. Watch memory when moving game pods: their affinity is only preferred, so a large one can land on a node without the memory for it.
+6. Watch memory when moving game pods: their affinity is only preferred, so a large one can land on a node without the memory for it. A chart upgrade that recreates a StatefulSet pod (Loki, Alertmanager) can move it the same way. A controller with too little memory freezes, API included (prod01, 2026-12-02).
 7. Afterwards, Pending backup Jobs schedule by themselves. Check with `kubectl get jobs -A | grep -v Complete`.
 8. **Backup pods still Pending with "Insufficient cpu"** means their app's node is full of requests. Restart a few Deployments with large CPU requests and small memory use (operators, controllers) so they move to a node with room. On 2026-12-02 seven backups had pended for 12–14 hours on prod05 and prod02, and moving three 100–300m controllers cleared them.
 
