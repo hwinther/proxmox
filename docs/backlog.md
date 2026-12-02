@@ -134,8 +134,8 @@ When you finish or re-check an item, update it here in the same PR.
 
 ### 16. Wyoming STT/TTS for the Assist pipeline (new 2026-12-02)
 
-- **State:** `wyoming-production` runs `wyoming-whisper` (NbAiLab/nb-whisper-small, int8, CPU) and `wyoming-piper` (Norwegian voice), reachable only from the HA pod. Both run as uid 1000 although the upstream images assume root; that is unverified until the pods start.
-- **Do (after merge):** confirm both pods are Ready and the model download landed on the PVC; add the two Wyoming integrations in HA (`whisper.wyoming-production.svc.cluster.local:10300`, `piper.wyoming-production.svc.cluster.local:10200`); build a Norwegian Assist pipeline and time a few commands from the phone app. If small is too inaccurate, try `NbAiLab/nb-whisper-medium` (about 3x CPU). If CPU latency is too high, the fallback is a GPU node VM (passthrough, NVIDIA toolkit configured for k0s's containerd path).
+- **State (2026-12-03):** `wyoming-production` runs `wyoming-whisper` (NbAiLab/nb-whisper-small, int8, CPU) and `wyoming-piper` (Norwegian voice), reachable only from the HA pod. Both run fine as uid 1000; the model (926 MB) and voice are cached on the PVCs, and HA has both Wyoming integrations. A round trip from the HA pod (Piper speaks a 2.6 s sentence, Whisper transcribes it) took 0.9 s for TTS but 6.5-7 s for STT on prod02 (2 vCPU). The whisper Deployment now prefers prod03, then prod04.
+- **Do:** after the move, re-run the round trip and time a few real commands from the phone app. If small is too inaccurate, try `NbAiLab/nb-whisper-medium` (about 3x CPU). If CPU latency is still too high, the fallback is a GPU node VM (passthrough, NVIDIA toolkit configured for k0s's containerd path).
 - **Later:** an ESPHome voice satellite needs HA -> device:6053 (covered by HA's world egress) and device -> HA's internal URL for TTS audio.
 - **Done when:** a spoken command from the phone app returns in about 2 seconds or less with correct Norwegian text.
 
