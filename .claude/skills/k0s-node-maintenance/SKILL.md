@@ -9,7 +9,7 @@ description: Procedures for k0s cluster node work, covering host or node reboots
 - controllers prod01–03, workers prod04–05;
 - Alpine, OpenRC (`k0scontroller`/`k0sworker`), logs in `/var/log/k0s.log` (timestamps in local time, UTC+1);
 - restart k0s with stop, wait, start, not `rc-service ... restart`: `rc-service k0scontroller stop; while ps -o args | grep -q "[k]0s controller"; do sleep 2; done; rc-service k0scontroller start`. `restart` can start the new process while the old one is still stopping. The new one then exits with "another k0s process is still running" and the node stays down (prod02, 2026-12-02);
-- controllers run with `--profile=controller` (memory reservation, backlog item 5a). Only the controller leader writes a worker-profile ConfigMap from its static `/etc/k0s/k0s.yaml`, so profile changes need the file on all three plus a restart of each.
+- controllers run with `--profile=controller` (2.5 GiB memory reservation for the control plane, `infra/k0s/production/k0s.yaml`). Only the controller leader writes a worker-profile ConfigMap from its static `/etc/k0s/k0s.yaml`, so profile changes need the file on all three plus a restart of each.
 
 **edge-sdr:**
 - controller edge01, plus the arm64 Pis radio-pi01 and radio-pi02 (Debian trixie).
