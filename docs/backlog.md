@@ -24,12 +24,6 @@ When you finish or re-check an item, update it here in the same PR.
 
 ## Node and host placement
 
-### 3. Two k0s nodes share one host
-
-- **State:** `k0s-prod03` and `k0s-prod04` both run on office-pve-i9, which also carries one of three etcd members, one of three Ceph OSDs and a mon. Rebooting that host drains two nodes at once and leaves etcd and Ceph without margin. All three CNPG primaries were on prod03 on 2026-11-16. That host also has the Realtek r8169 NIC; the offload fix there is permanent (owner, 2026-11-17).
-- **Do (host):** move `k0s-prod04` to shuttle03 as planned on 2026-11-07. The VM disk is a local ZFS zvol, so it is an offline migration: follow "Node VM changes" in the `k0s-node-maintenance` skill. Reduce it to 4 vCPU, because the target has 4 threads. Before that, drain the node and rebalance afterwards.
-- **Done when:** `proxmox_vm_*` shows prod03 and prod04 on different hosts.
-
 ### 5. Controller freezes behind `KubeAggregatedAPIDown`
 
 - **State:** four times between 2026-11-10 and 2026-11-16 the host office-pve-amd had an IO stall of 3–4 minutes, the `k0s-prod01` VM froze, and the aggregated APIs were unavailable for a few minutes. Evidence is in Prometheus only (host PSI io, `proxmox_vm_pressureiofull_ratio`, apiserver scrape gaps). The cause on the host is unknown.
@@ -41,12 +35,6 @@ When you finish or re-check an item, update it here in the same PR.
 - **State:** the PSI-based `NodeDiskIOSaturation` fires on pbs-ks every night from about 23:20 UTC for 15–120 minutes. It is a real stall on the two slow datastore disks, most likely PBS garbage collection or verify. The job is not confirmed.
 - **Do:** the owner checks the PBS task log for that hour. Then either add a threshold or time-window exception for that host in `prometheusrule-node-disk.yaml`, or move the datastore to faster disks.
 - **Done when:** the alert no longer fires nightly, or the rule documents why it may.
-
-### 7. shuttle01 CPU swap (optional)
-
-- **State:** shuttle01 has a CPU without AVX2. It no longer hosts a k0s node, so nothing in the cluster waits for this. The host runs the router and DHCP, so the swap is an on-site outage.
-- **Do (owner):** swap in the spare AVX2 CPU when convenient. Until then, don't migrate VMs with CPU type `host` or `x86-64-v3` to shuttle01.
-- **Done when:** swapped, or dropped from this list.
 
 ### 7a. prod05 runs an older kernel than the other nodes
 
@@ -64,10 +52,10 @@ When you finish or re-check an item, update it here in the same PR.
 
 ### 8. The 2-core NAS-adjacent node is nearly full
 
-- **State:** CPU requests on 2026-11-16: prod05 75 %, prod03 56 %, prod04 46 %, prod02 43 %, prod01 40 %. Memory requests: prod04 76 %, prod05 70 %. One extra pod with a large request on prod05 blocks the nightly backup pods, which are pinned to their app's node.
+- **State (2026-12-02):** CPU requests prod04 94 % (3 cores since its move), prod02 89 %, prod05 85 %, prod03 69 %, prod01 15 %. Earlier the same day prod05 was at 100 % and prod02 at 99 %, and seven nightly backup pods had pended for 12–14 hours, because they are pinned to their app's node. Moving three small controllers to prod01 cleared them. prod01 has the CPU, but only about 1.3 GiB free memory (8 GiB VM).
 - **Do:** find pods on prod05 that have no reason to be there (no NAS mount, no `topology.wsh.no/colocated-with` preference) and give them a node affinity away from it, in git. Don't change the backup affinity.
 - **Taint applied 2026-11-17:** the soft `PreferNoSchedule` taint (`wsh.no/dedicated=truenas-colocated`) is on the node now. It is set by hand, not from git, and it evicts nothing.
-- **Found the same day:** the NAS-adjacent apps that tolerate the taint all run on prod01, with their NFS mounts working, so they no longer depend on this node. prod05 holds generic pods instead (a RabbitMQ member, a few Deployments, a game server).
+- **Found 2026-11-17:** the NAS-adjacent apps ran on prod01 then. **On 2026-12-02 they are back on prod05**, next to a few generic Deployments and Prometheus.
 - **Open decision (owner):** either bring the design back (move the generic Deployment pods off with `kubectl rollout restart`, then restart the NAS-adjacent apps so their preferred affinity returns them here; never move the RabbitMQ member by deleting it without checking the other two are healthy), or drop the colocation (remove the taint, the tolerations and the README section in private-apps).
 - **Done when:** prod05 stays under about 60 % CPU requests after a reboot-and-rebalance cycle.
 
