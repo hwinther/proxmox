@@ -95,7 +95,10 @@ spec:
       - --agent
       - --config.file=/etc/config/prometheus.yml
       - --web.enable-lifecycle
-      - --storage.agent.path=/prometheus
+      # The chart's storage volume (an emptyDir while persistentVolume is off) is mounted at /data.
+      # /prometheus only worked because the image declares it a VOLUME. Chart 31 sets
+      # readOnlyRootFilesystem, so keep the WAL on the chart-mounted volume.
+      - --storage.agent.path=/data
       resources:
         requests:
           cpu: 100m
