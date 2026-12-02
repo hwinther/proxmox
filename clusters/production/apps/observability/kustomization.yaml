@@ -200,3 +200,11 @@ configMapGenerator:
     disableNameSuffixHash: true
     labels:
       grafana_dashboard: "1"
+# Shares of CPU time and memory per namespace, pod, k0s node and Proxmox guest (pie charts and sorted bars).
+- name: grafana-dashboard-resource-usage
+  files:
+  - dashboards/resource-usage.json
+  options:
+    disableNameSuffixHash: true
+    labels:
+      grafana_dashboard: "1"
