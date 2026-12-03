@@ -48,6 +48,14 @@ rules:
 - apiGroups: [rbac.authorization.k8s.io]
   resources: [roles, rolebindings]
   verbs: [get, list, watch, create, update, patch, delete]
+# bind on the Role the PBS keyfile onboarding needs: in a NEW namespace the server-side dry-run of a RoleBinding
+# runs before its Role exists, and without bind the escalation check answers NotFound, which fails the
+# whole apply (seen 2026-12-03). Limited by name; the tenant can only create this Role with rules it
+# already holds.
+- apiGroups: [rbac.authorization.k8s.io]
+  resources: [roles]
+  verbs: [bind]
+  resourceNames: [kyverno-generate-secret-pbs-encryption-keyfile]
 - apiGroups: [cilium.io]
   resources: [ciliumnetworkpolicies, ciliumegressgatewaypolicies, ciliumloadbalancerippools]
   verbs: [get, list, watch, create, update, patch, delete]
