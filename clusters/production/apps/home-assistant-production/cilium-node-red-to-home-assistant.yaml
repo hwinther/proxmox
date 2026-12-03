@@ -1,6 +1,6 @@
 # Node-RED (node-red-contrib-home-assistant-websocket) talks to HA pod-to-pod via
 # the in-cluster Service (http://home-assistant.home-assistant-production:8123),
-# NOT via home-assistant.wsh.no — that path hits Traefik + Authelia ForwardAuth.
+# NOT via home-assistant.wsh.no — that path goes out through Traefik and the edge proxy.
 # The base HA policy (cilium-cluster-nodes-to-http.yaml) only allows host/remote-node
 # (Traefik); CiliumNetworkPolicies are additive, so this adds the Node-RED pod as an
 # allowed ingress source on 8123. Node-RED egress is unrestricted (it has only an

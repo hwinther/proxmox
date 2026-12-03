@@ -14,17 +14,16 @@ spec:
     sectionName: web
   hostnames:
   - home-assistant.wsh.no
+  # No Authelia forward-auth here, on purpose. The companion apps (Android and iOS) log in through HA's
+  # own /auth flow inside a webview and cannot complete the Authelia portal; with forward-auth on the
+  # UI, the login page's scripts were redirected and the app showed a black screen. HA enforces its
+  # own login, per-user TOTP MFA and IP bans after failed logins (login_attempts_threshold in
+  # configuration.yaml, on the PVC). Client IPs reach HA through Traefik's forwarded headers.
   rules:
   - matches:
     - path:
         type: PathPrefix
         value: /
-    filters:
-    - type: ExtensionRef
-      extensionRef:
-        group: traefik.io
-        kind: Middleware
-        name: authelia-forwardauth
     backendRefs:
     - name: home-assistant
       port: 8123

@@ -31,6 +31,7 @@ Flux reconciles `clusters/production` and `clusters/edge-sdr`. Nothing is applie
 
 - Use a Gateway API `HTTPRoute` to the `traefik` Gateway (namespace `traefik`, `sectionName: web`). Don't add new Ingress objects.
 - Forward-auth: an `ExtensionRef` filter to the Middleware `authelia-forwardauth` (traefik.io), which Kyverno puts into labelled namespaces.
+  - Exception: Home Assistant has none. Its mobile apps log in through HA's `/auth` flow in a webview and cannot pass the Authelia portal; even with `/api` and `/auth` bypassed, the login page's scripts under `/frontend_latest/` and `/static/` were redirected and the app showed a black screen. HA relies on its own login, TOTP MFA and IP bans instead. Apps with a native mobile client need the same check before getting forward-auth.
 - For homepage, add `gethomepage.dev/*` annotations on the route (copy node-red's).
 - OIDC clients live in `clusters/production/apps/authelia-production/authelia-helmrelease.yaml`.
   - `redirect_uris` are exact-match, so previews get a fixed pre-registered pool.
