@@ -109,7 +109,7 @@ spec:
       # the broker accepts the login).
       - name: exporter
         # Our own build of the dead sapcc exporter (images/mosquitto-exporter): same flags and metrics.
-        image: ghcr.io/hwinther/proxmox/mosquitto-exporter:0.9.0@sha256:174aace9360936ada2a942c23fe478853c3b261553192d7dccf4fc1e2d428f40
+        image: ghcr.io/hwinther/proxmox/mosquitto-exporter:0.9.1@sha256:3f9d40e936c7956be195d04beb520b4adfe7a22dc80e92e78154cb5d395edd94
         imagePullPolicy: IfNotPresent
         args:
         - --endpoint
