@@ -33,7 +33,7 @@ spec:
         fsGroup: 1888
       containers:
       - name: esp-poller
-        image: ghcr.io/hwinther/proxmox/esp-poller:0.8.1@sha256:f3f88db77e0a62b2fd3a56b009112cf3e1bf5b3cf49d0c1ee6071e262ba8886f
+        image: ghcr.io/hwinther/proxmox/esp-poller:0.8.2@sha256:f59f9cd6b8be6985ec9578a07838c934d263663e354d8440a056ef4ee8289d47
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false
