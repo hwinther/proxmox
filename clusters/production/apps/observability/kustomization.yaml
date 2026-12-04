@@ -208,3 +208,11 @@ configMapGenerator:
     disableNameSuffixHash: true
     labels:
       grafana_dashboard: "1"
+# Free CPU and memory per k0s node and Proxmox host: raw (idle/available) and against requests and limits.
+- name: grafana-dashboard-resource-headroom
+  files:
+  - dashboards/resource-headroom.json
+  options:
+    disableNameSuffixHash: true
+    labels:
+      grafana_dashboard: "1"
