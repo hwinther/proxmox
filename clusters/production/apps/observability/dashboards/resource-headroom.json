@@ -518,7 +518,7 @@
       "id": 8,
       "type": "table",
       "title": "k0s: CPU per node",
-      "description": "Cores. Idle = raw headroom now. Not requested = room for new pods. Limits over allocatable = how far the node is overbooked if every pod with a limit goes to its limit.",
+      "description": "Cores. Idle = raw headroom now. Not requested = room for new pods. Limits − alloc. = how far the node is overbooked if every pod with a limit goes to its limit.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -683,7 +683,7 @@
               "Value #E": "Not requested",
               "Value #F": "Requests %",
               "Value #G": "Limits",
-              "Value #H": "Limits over allocatable",
+              "Value #H": "Limits − alloc.",
               "Value #I": "Limits %",
               "Value #J": "No CPU limit",
               "node": "Node"
@@ -877,7 +877,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Limits over allocatable"
+              "options": "Limits − alloc."
             },
             "properties": [
               {
@@ -979,7 +979,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "k0s: CPU over time (selected nodes)",
-      "description": "Allocatable against busy cores, requests and limits. The gap between Allocatable and Busy is the raw headroom; the gap to Requests is what the scheduler can still place.",
+      "description": "Allocatable against busy cores, requests and limits (limits on the right-hand axis). The gap between Allocatable and Busy is the raw headroom; the gap to Requests is what the scheduler can still place.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1070,6 +1070,22 @@
                     10
                   ]
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Limits"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Limits"
               }
             ]
           }
@@ -1517,7 +1533,7 @@
       "id": 17,
       "type": "table",
       "title": "k0s: memory per node",
-      "description": "Available = raw headroom now (MemAvailable). Not requested = room for new pods. Limits over allocatable = how much more the pods may use than the node has.",
+      "description": "Available = raw headroom now (MemAvailable). Not requested = room for new pods. Limits − alloc. = how much more the pods may use than the node has.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1682,7 +1698,7 @@
               "Value #E": "Not requested",
               "Value #F": "Requests %",
               "Value #G": "Limits",
-              "Value #H": "Limits over allocatable",
+              "Value #H": "Limits − alloc.",
               "Value #I": "Limits %",
               "Value #J": "No memory limit",
               "node": "Node"
@@ -1876,7 +1892,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Limits over allocatable"
+              "options": "Limits − alloc."
             },
             "properties": [
               {
@@ -2114,8 +2130,8 @@
       "gridPos": {
         "x": 0,
         "y": 43,
-        "w": 12,
-        "h": 8
+        "w": 24,
+        "h": 7
       },
       "targets": [
         {
@@ -2425,10 +2441,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 43,
-        "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 7
       },
       "targets": [
         {
@@ -2769,7 +2785,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 57,
         "w": 12,
         "h": 8
       },
@@ -2829,7 +2845,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 51,
+        "y": 57,
         "w": 12,
         "h": 8
       },
