@@ -106,6 +106,13 @@ spec:
           sectionName: web
     configMap:
       theme: auto
+      server:
+        buffers:
+          # Default 4096. Behind Traefik forward-auth the whole request URI arrives in X-Forwarded-URI,
+          # so a WebUI that puts a long value in the query string (a magnet link with many trackers)
+          # or a heavy *.mgmt.wsh.no cookie jar overflows it: fasthttp "small read buffer" in the log
+          # and HTTP 431 to the browser.
+          read: 16384
       ntp:
         address: udp://10.20.13.1:123
       session:
