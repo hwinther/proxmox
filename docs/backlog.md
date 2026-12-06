@@ -30,6 +30,20 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do (host):** during or right after the next episode, collect `zpool iostat -w`, `zpool status`, the trim and scrub schedule and `dmesg` for the NVMe on office-pve-amd, and the etcd "slow disk" lines in `/var/log/k0s.log` on prod01.
 - **Done when:** the cause is named in the `homelab-alert-triage` skill row, with a fix or a decision to accept it.
 
+### 5b. k0s-prod01 freezes when memory runs out
+
+- **State (2026-12-06):** prod01 froze for ~7 minutes on 2026-12-02 and again on 2026-12-06 from 10:40 to 10:47 UTC.
+  - The signature both times: load 184, 144 blocked processes, VM IO pressure 0, and a node-exporter gap.
+  - The `controller` worker profile (systemReserved/kubeReserved) was live the second time.
+  - Before the second freeze, prod01 had 1.85 GB MemAvailable and 300–800 major page faults/s, so it was already near thrashing. The trigger was a ~375 MB preview pod (skylens nightly) scheduled onto it.
+  - Memory requests were 61 % and limits 180 %.
+  - Loki and Alertmanager had been on prod01 since 2026-12-02 and now have a preferred affinity away from the controllers.
+- **Do:**
+  - after the merge, check that obs-loki-0 and Alertmanager moved off the controllers. prod04 is at 99 % CPU requests, so expect prod05.
+  - watch `rate(node_vmstat_pgmajfault{instance=~"k0s-prod01.*"}[5m])`.
+  - if it stays above ~100/s, give the preview envs (and other memory-heavy Deployments) the same affinity, or raise the requests of the pods that run there to their real use.
+- **Done when:** no node-exporter gap on a controller for a month.
+
 ### 6. Nightly IO alert on the backup host
 
 - **State:** the PSI-based `NodeDiskIOSaturation` fires on pbs-ks every night from about 23:20 UTC for 15–120 minutes. It is a real stall on the two slow datastore disks, most likely PBS garbage collection or verify. The job is not confirmed.

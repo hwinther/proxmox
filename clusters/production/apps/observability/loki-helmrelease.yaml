@@ -103,6 +103,17 @@ spec:
           insecure: true
     singleBinary:
       replicas: 1
+      # Keep off the controllers: k0s-prod01 (8 GiB, etcd and apiserver outside pods) froze for ~7 min on
+      # 2026-12-02 and again on 2026-12-06 with this pod on it. Preferred, so it still schedules if the
+      # workers are full.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
       persistence:
         enabled: true
         storageClass: ceph-rbd
