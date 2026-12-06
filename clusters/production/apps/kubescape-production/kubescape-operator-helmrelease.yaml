@@ -33,6 +33,24 @@ spec:
     # hostScanner defaults include control-plane tolerations; node-agent and storage fall back to
     # customScheduling — without this, DaemonSets / storage may never schedule on k0s controllers.
     customScheduling:
+      # Keep the Deployments (kubevuln has a 5 GiB limit and rescans everything after a restart) off the
+      # 8 GiB controllers: after the 2026-12-06 rollout all of them landed on k0s-prod01 and its major
+      # page faults went to ~165/s, the freeze signature (proxmox backlog item 5b). Preferred, so they
+      # still schedule if nothing else fits. Same terms as Loki and Alertmanager in observability.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
       tolerations:
       - key: node-role.kubernetes.io/control-plane
         operator: Exists
