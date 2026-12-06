@@ -37,9 +37,9 @@ When you finish or re-check an item, update it here in the same PR.
   - The `controller` worker profile (systemReserved/kubeReserved) was live the second time.
   - Before the second freeze, prod01 had 1.85 GB MemAvailable and 300–800 major page faults/s, so it was already near thrashing. The trigger was a ~375 MB preview pod (skylens nightly) scheduled onto it.
   - Memory requests were 61 % and limits 180 %.
-  - Loki and Alertmanager had been on prod01 since 2026-12-02 and now have a preferred affinity away from the controllers.
+  - Loki and Alertmanager had been on prod01 since 2026-12-02. They now have a preferred affinity away from the controllers and from prod01 specifically (#1185 and the follow-up).
 - **Do:**
-  - after the merge, check that obs-loki-0 and Alertmanager moved off the controllers. prod04 is at 99 % CPU requests, so expect prod05.
+  - check that obs-loki-0 and Alertmanager stay off prod01. The control-plane term alone sent them back to prod01: prod04 is at 99 % CPU requests, and prod05's PreferNoSchedule taint outscores a preferred affinity. A hostname term now puts them on prod02 or prod03.
   - watch `rate(node_vmstat_pgmajfault{instance=~"k0s-prod01.*"}[5m])`.
   - if it stays above ~100/s, give the preview envs (and other memory-heavy Deployments) the same affinity, or raise the requests of the pods that run there to their real use.
 - **Done when:** no node-exporter gap on a controller for a month.
