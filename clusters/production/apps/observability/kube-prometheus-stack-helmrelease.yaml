@@ -104,7 +104,8 @@ spec:
         # Keep off the controllers: k0s-prod01 (8 GiB, etcd and apiserver outside pods) froze for ~7 min on
         # 2026-12-02 and again on 2026-12-06 with this pod on it. Preferred, so it still schedules if the
         # workers are full. The control-plane term alone lost to prod05's PreferNoSchedule taint (prod04
-        # had no CPU left), so the pod went back to prod01; the hostname term makes prod02/prod03 win.
+        # had no CPU left), so the pod went back to prod01. The hostname term avoids the two 8 GiB
+        # controllers (prod02 has the same size and thrashed once Loki landed there), so prod03 (16 GiB) wins.
         affinity:
           nodeAffinity:
             preferredDuringSchedulingIgnoredDuringExecution:
@@ -118,7 +119,7 @@ spec:
                 matchExpressions:
                 - key: kubernetes.io/hostname
                   operator: NotIn
-                  values: [k0s-prod01.k0s.wsh.no]
+                  values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
         # Mounts Secret keys at /etc/alertmanager/secrets/<name>/<key> — here the Telegram bot token.
         secrets:
         - alertmanager-telegram
