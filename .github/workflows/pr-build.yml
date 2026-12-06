@@ -38,7 +38,7 @@ jobs:
             pull-requests: write
             checks: write
             packages: read
-        uses: hwinther/reusable-workflows/.github/workflows/pr-build.yml@533b9a2bdab2bc3b0b8b7b9ff673330932bd9641 # v2.47.0
+        uses: hwinther/reusable-workflows/.github/workflows/pr-build.yml@8c164cd34534ab631dfa3f37ca181be4dc28a0d7 # v2.49.1
         with:
             python_enabled: true
             python_version: "3.13"
@@ -54,7 +54,7 @@ jobs:
             contents: read
             packages: write
             id-token: write
-        uses: hwinther/reusable-workflows/.github/workflows/quality-artifact.yml@533b9a2bdab2bc3b0b8b7b9ff673330932bd9641 # v2.47.0
+        uses: hwinther/reusable-workflows/.github/workflows/quality-artifact.yml@8c164cd34534ab631dfa3f37ca181be4dc28a0d7 # v2.49.1
         with:
             tags: |
                 main
