@@ -59,6 +59,17 @@ spec:
     capabilities:
       continuousScan: enable
       networkPolicyService: disable
+      # Runtime observability off 2026-12-06, to free node memory: the k0s controllers thrashed (prod01
+      # froze for ~7 min on 12-02 and 12-06), and node-agent took ~280 MiB on every node plus the
+      # storage CPU for its profile writes. With these four off the chart drops the node-agent
+      # DaemonSet (runtimeDetection, malwareDetection, networkPolicyService and sandboxSeccomp are
+      # already off). Image and configuration scanning stay: kubevuln builds the SBOMs itself and
+      # KubescapeOwnImageCriticalVulnerabilities counts all CVEs, not only the "relevant" ones.
+      # Re-enable all four together to get application profiles and relevancy back.
+      relevancy: disable
+      runtimeObservability: disable
+      nodeProfileService: disable
+      seccompProfileService: disable
       prometheusExporter: enable
       # Honour SecurityException/ClusterSecurityException CRDs (bases/kubescape-exceptions). Also adds the
       # kubevuln RBAC to read them and workload/namespace labels for their selectors.
@@ -82,13 +93,14 @@ spec:
       # image. One value, used by both kubevuln and node-agent.
       config:
         maxSBOMSize: 52428800
-    # storage is a single cluster-wide aggregated apiserver ingesting behavioral-profile writes
-    # from every node-agent DaemonSet pod; chart default request (100m) undersells real usage —
-    # observed steady-state ~625m (see kubescape-storage-cpu-request-undersized memory).
+    # storage is a single cluster-wide aggregated apiserver. The 600m request was sized for the
+    # behavioral-profile writes from every node-agent pod (~625m steady state); with node-agent gone
+    # (capabilities above) it only holds scan results, so the request is back at the chart's 100m.
+    # Re-measure after a week, and raise it again if runtime observability comes back.
     storage:
       resources:
         requests:
-          cpu: 600m
+          cpu: 100m
           memory: 400Mi
         limits:
           cpu: 1500m
