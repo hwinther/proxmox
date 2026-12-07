@@ -59,7 +59,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: whisper
-        image: docker.io/rhasspy/wyoming-whisper:3.9.1@sha256:ac3fdbdb4d6d7c5899634a63cfe4bac78634d27c7a1b061b2bb5d8f1054853b5
+        image: docker.io/rhasspy/wyoming-whisper:3.10.0@sha256:d767988552784f59bbd612fbfe493919f04c1d4a5b4c1e1e768a6f86f8daaf9c
         # The image entrypoint adds --uri tcp://0.0.0.0:10300, --data-dir /data and --device cpu.
         args:
         - --stt-library
