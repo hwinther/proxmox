@@ -131,6 +131,7 @@ updates:
   directories:
   - "/clusters/production"
   - "/clusters/production/apps"
+  - "/clusters/production/apps/ai-workstation-rbac"
   - "/clusters/production/apps/authelia-production"
   - "/clusters/production/apps/ceph-csi"
   - "/clusters/production/apps/cert-manager"
