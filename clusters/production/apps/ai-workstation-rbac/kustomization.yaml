@@ -4,3 +4,4 @@ resources:
 - clusterrolebinding-view.yaml
 - clusterrole-flux-reconcile.yaml
 - clusterrole-delete-pods-jobs.yaml
+- clusterrole-read-crds.yaml
