@@ -1,0 +1,20 @@
+# Read-only cluster access for the dedicated Claude Code workstation (an LXC).
+# Its client certificate comes from `k0s kubeconfig create --groups ai-workstation ...`
+# on a controller; the group is the certificate's O field. ClusterRole "view"
+# excludes Secrets and includes the Flux resources (flux-view-flux-system
+# aggregates into it). Changes to the cluster still go through git and Flux.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-workstation-view
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: edge-sdr
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: ai-workstation

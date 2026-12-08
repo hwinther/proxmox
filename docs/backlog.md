@@ -177,9 +177,9 @@ When you finish or re-check an item, update it here in the same PR.
 
 ### 19. Workstation access to the edge-sdr cluster (new 2026-12-08)
 
-- **State (2026-12-08):** the Claude Code workstation LXC has its own client certificate for production only (group `ai-workstation`, bound in `clusters/production/apps/ai-workstation-rbac`: `view`, `flux reconcile`, delete Pods and Jobs). edge-sdr has no such identity, so work there still needs the owner's admin kubeconfig.
-- **Do:** if the workstation should work on edge-sdr, the owner runs `k0s kubeconfig create --groups ai-workstation ai-workstation-prod` on the edge controller and adds it as a second context; copy `ai-workstation-rbac` into `clusters/edge-sdr`.
-- **Done when:** `kubectl --context <edge> auth can-i list pods` says yes from the workstation, or the owner decides edge stays admin-only.
+- **State (2026-12-08):** `ai-workstation-rbac` exists in both `clusters/production/apps` and `clusters/edge-sdr/apps` (`view`, CRD read, patch on Flux objects for `flux reconcile`, delete Pods and Jobs; group `ai-workstation`). The workstation LXC has a client certificate for production only.
+- **Do:** the owner runs `k0s kubeconfig create --groups ai-workstation ai-workstation-prod` on the edge-sdr controller and adds it to the workstation's `~/.kube/config` as a second context.
+- **Done when:** `kubectl --context <edge> auth can-i list pods -A` says yes from the workstation; then remove this item.
 
 ## Parked by the owner
 
