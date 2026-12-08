@@ -1,0 +1,51 @@
+# Lets the workstation run `flux reconcile`, which patches the
+# reconcile.fluxcd.io/requestedAt annotation on Flux objects. RBAC cannot limit
+# a patch to that annotation, so this also allows `flux suspend`/`resume` and
+# other spec edits on these kinds; the workstation's Claude settings ask before
+# `flux suspend`. Drop this file and its binding to make the access read-only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-workstation-flux-reconcile
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+rules:
+- apiGroups:
+  - kustomize.toolkit.fluxcd.io
+  resources:
+  - kustomizations
+  verbs:
+  - patch
+- apiGroups:
+  - helm.toolkit.fluxcd.io
+  resources:
+  - helmreleases
+  verbs:
+  - patch
+- apiGroups:
+  - source.toolkit.fluxcd.io
+  resources:
+  - gitrepositories
+  - helmrepositories
+  - helmcharts
+  - ocirepositories
+  - buckets
+  verbs:
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-workstation-flux-reconcile
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-workstation-flux-reconcile
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: ai-workstation

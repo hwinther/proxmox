@@ -1,0 +1,42 @@
+# Lets the workstation delete Pods and Jobs when it debugs or fixes a stuck
+# rollout. Controllers recreate the Pods and Flux reapplies the Jobs it owns
+# (CronJob Jobs run again on schedule). Pods without an owner do not come back,
+# and deleting a CloudNativePG instance Pod can trigger a failover. Nothing else
+# can be deleted, and there is no exec. The workstation's Claude settings ask
+# before `kubectl delete` in *-production namespaces.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-workstation-delete-pods-jobs
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - delete
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  verbs:
+  - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-workstation-delete-pods-jobs
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-workstation-delete-pods-jobs
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: ai-workstation

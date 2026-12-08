@@ -173,6 +173,14 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** give the syslog entry point a stable address (a Cilium LoadBalancer IP, like the MQTT VIP) or one OPNsense destination per node; add a firewall row to a dashboard (blocks per interface, top blocked sources and ports, hits per rule label); consider the `geoip` processor on `logs/filterlog` for WAN blocks once the volume is known.
 - **Done when:** a node reboot does not drop OPNsense logs, and the firewall log has a dashboard row.
 
+## Access
+
+### 19. Workstation access to the edge-sdr cluster (new 2026-12-08)
+
+- **State (2026-12-08):** the Claude Code workstation LXC has its own client certificate for production only (group `ai-workstation`, bound in `clusters/production/apps/ai-workstation-rbac`: `view`, `flux reconcile`, delete Pods and Jobs). edge-sdr has no such identity, so work there still needs the owner's admin kubeconfig.
+- **Do:** if the workstation should work on edge-sdr, the owner runs `k0s kubeconfig create --groups ai-workstation ai-workstation-prod` on the edge controller and adds it as a second context; copy `ai-workstation-rbac` into `clusters/edge-sdr`.
+- **Done when:** `kubectl --context <edge> auth can-i list pods` says yes from the workstation, or the owner decides edge stays admin-only.
+
 ## Parked by the owner
 
 Don't start these without being asked.

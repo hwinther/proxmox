@@ -18,6 +18,8 @@ resources:
 - authelia-production
 - headlamp-production
 - oidc-k8s-admins-rbac
+# Read-only (+ flux reconcile) access for the Claude Code workstation LXC.
+- ai-workstation-rbac
 - policy-reporter-production
 - kubescape-production
 - observability
