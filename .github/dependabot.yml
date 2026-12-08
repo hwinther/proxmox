@@ -95,6 +95,7 @@ updates:
   - "/clusters/edge-sdr"
   - "/clusters/edge-sdr/apps"
   - "/clusters/edge-sdr/apps/adsb-edge-sdr"
+  - "/clusters/edge-sdr/apps/ai-workstation-rbac"
   - "/clusters/edge-sdr/apps/ais-catcher-edge-sdr"
   - "/clusters/edge-sdr/apps/fluent-bit-edge-sdr"
   - "/clusters/edge-sdr/apps/gateway-api"

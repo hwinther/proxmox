@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- clusterrolebinding-view.yaml
+- clusterrole-flux-reconcile.yaml
+- clusterrole-delete-pods-jobs.yaml
+- clusterrole-read-crds.yaml
