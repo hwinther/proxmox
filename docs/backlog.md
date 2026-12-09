@@ -173,11 +173,11 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** give the syslog entry point a stable address (a Cilium LoadBalancer IP, like the MQTT VIP) or one OPNsense destination per node; add a firewall row to a dashboard (blocks per interface, top blocked sources and ports, hits per rule label); consider the `geoip` processor on `logs/filterlog` for WAN blocks once the volume is known.
 - **Done when:** a node reboot does not drop OPNsense logs, and the firewall log has a dashboard row.
 
-### 18b. Image digest diff: language packages (new 2026-12-09)
+### 18b. Image digest diff: first real Dependabot run (new 2026-12-09)
 
-- **State (2026-12-09):** `image-digest-diff.yml` calls the reusable `image-digest-diff.yml` (reusable-workflows v2.51.0). On each PR that changes an `image@sha256` pin it comments the OS package changes (apk/dpkg) and image config changes between the two digests. It does not list language packages installed outside the OS package manager (pip in the esp-poller image, Go modules built into a binary). Not yet seen on a real Dependabot run: the first one is the next digest bump after this is merged (or #1200 after a rebase).
-- **Do:** check the first Dependabot run, including that its token may post the comment. If the pip gap matters, add Python `dist-info` metadata to the action in reusable-workflows.
-- **Done when:** one Dependabot digest PR has the comment, and the owner has decided whether language packages are needed.
+- **State (2026-12-09):** `image-digest-diff.yml` calls the reusable `image-digest-diff.yml` (reusable-workflows v2.52.0). On each PR that changes an `image@sha256` pin it comments the OS package changes (apk/dpkg), image config changes and a Grype comparison of the old and new image: counts per severity and the findings the bump fixes and introduces. Grype scans the whole image, so pip packages in esp-poller and Go modules are covered for vulnerabilities, though the package table lists only OS packages. A smoke run against #1200 worked (no findings fixed or introduced). This repo scans no images on main, so there is no Grype DB cache and each run downloads the DB (about a minute). Not yet seen on a real Dependabot run.
+- **Do:** check the next Dependabot digest PR (or #1200 after a rebase), including that its token may post the comment.
+- **Done when:** one Dependabot digest PR has the comment.
 
 ## Parked by the owner
 
