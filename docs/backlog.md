@@ -173,6 +173,12 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** give the syslog entry point a stable address (a Cilium LoadBalancer IP, like the MQTT VIP) or one OPNsense destination per node; add a firewall row to a dashboard (blocks per interface, top blocked sources and ports, hits per rule label); consider the `geoip` processor on `logs/filterlog` for WAN blocks once the volume is known.
 - **Done when:** a node reboot does not drop OPNsense logs, and the firewall log has a dashboard row.
 
+### 18b. Image digest diff: language packages (new 2026-12-09)
+
+- **State (2026-12-09):** `image-digest-diff.yml` calls the reusable `image-digest-diff.yml` (reusable-workflows v2.51.0). On each PR that changes an `image@sha256` pin it comments the OS package changes (apk/dpkg) and image config changes between the two digests. It does not list language packages installed outside the OS package manager (pip in the esp-poller image, Go modules built into a binary). Not yet seen on a real Dependabot run: the first one is the next digest bump after this is merged (or #1200 after a rebase).
+- **Do:** check the first Dependabot run, including that its token may post the comment. If the pip gap matters, add Python `dist-info` metadata to the action in reusable-workflows.
+- **Done when:** one Dependabot digest PR has the comment, and the owner has decided whether language packages are needed.
+
 ## Parked by the owner
 
 Don't start these without being asked.
