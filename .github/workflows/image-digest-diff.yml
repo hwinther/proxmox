@@ -1,0 +1,33 @@
+name: Image digest diff
+
+# Dependabot digest bumps (`image:tag@sha256:old` -> `@sha256:new`) come without a changelog, and
+# Dependabot rewrites its PR body on every rebase. The reusable workflow pulls both digests of each
+# re-pinned image and keeps one sticky PR comment with the OS packages (apk/dpkg) changed, added and
+# removed and the image config changes.
+#
+# Report only: it never fails the PR on what it finds. Not a required check, so the paths filter is
+# fine.
+
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "**/Dockerfile*"
+            - "clusters/**"
+            - "bases/**"
+            - "compose/**"
+            - ".github/workflows/image-digest-diff.yml"
+
+permissions: {}
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    image-digest-diff:
+        permissions:
+            contents: read
+            packages: read
+            pull-requests: write
+        uses: hwinther/reusable-workflows/.github/workflows/image-digest-diff.yml@5a3e6a4976f4fd2c492c49358b1227f57803c584 # v2.51.0
