@@ -30,4 +30,4 @@ jobs:
             contents: read
             packages: read
             pull-requests: write
-        uses: hwinther/reusable-workflows/.github/workflows/image-digest-diff.yml@0bbe2c7aaf3f7b3fd83b021a003e7bc2f8ce90b3 # v2.52.0
+        uses: hwinther/reusable-workflows/.github/workflows/image-digest-diff.yml@949a74d8ab2d82d0263ad830913f7823f30e3f21 # v2.53.0
