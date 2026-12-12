@@ -153,6 +153,11 @@ When you finish or re-check an item, update it here in the same PR.
 - **Later:** an ESPHome voice satellite needs HA -> device:6053 (covered by HA's world egress) and device -> HA's internal URL for TTS audio.
 - **Done when:** a spoken command from the phone app returns in about 2 seconds or less with correct Norwegian text.
 
+### 16a. One software archive on the NAS
+
+- **State (2026-12-12):** dataset, folders and exports exist, with inheritable ACLs so files written over NFS stay readable; the seeding client has 56 torrents in `torrent/`; two sources are mirrored under `mirror/`; the lab PVE node and the CI runner mount it read-only. The inventory has run. See [`plans/software-archive.md`](plans/software-archive.md).
+- **Do:** replace the lab PVE node's local copies by links (about 40 GiB, script from `software_inventory.py links`), then the runner after its lab containers also mount the archive.
+
 ## Monitoring
 
 ### 17. Unbound on OPNsense (guest-network resolver)
@@ -192,4 +197,5 @@ Don't start these without being asked.
 | Plan | State |
 |---|---|
 | [Secrets: OpenBao + External Secrets](plans/openbao-eso.md) | Next platform item. Three decisions needed before any work. |
+| [One software archive on the NAS](plans/software-archive.md) | Started 2026-12-11: storage, mounts and inventory done; links next. |
 | [Ceph cephx aes256k, step 2](plans/ceph-cephx-aes256k-step2.md) | Parked until every node runs kernel 7.0 (earliest about 2027-05). |
