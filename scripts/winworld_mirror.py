@@ -385,9 +385,11 @@ same() {  # DIR ARCHIVE
   if ! { bsdtar -xf "$A/$2" -C "$t" 2>/dev/null || tar -xf "$A/$2" -C "$t" 2>/dev/null; }; then
     echo "cannot unpack (needs bsdtar or 7z support in tar): $2"; rm -rf "$t"; return
   fi
+  # either side may hold the files one level down, in a folder named like the download
   src=$t; [ -d "$t/$(basename "$1")" ] && src="$t/$(basename "$1")"
-  if diff -rq "$src" "$A/$1" >/dev/null 2>&1; then echo "SAME: $1"
-  else echo "DIFF: $1"; diff -rq "$src" "$A/$1" | head -5; fi
+  dst=$A/$1; [ -d "$dst/$(basename "$1")" ] && dst="$dst/$(basename "$1")"
+  if diff -rq "$src" "$dst" >/dev/null 2>&1; then echo "SAME: $1"
+  else echo "DIFF: $1"; diff -rq "$src" "$dst" | head -5; fi
   rm -rf "$t"
 }
 """
