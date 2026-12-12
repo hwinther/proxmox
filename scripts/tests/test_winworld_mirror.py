@@ -37,16 +37,37 @@ def row(uuid, name, title, version, lang, size, checksum, media="3½ Floppy", ta
 
 RELEASE_331 = (
     "<table><tr><th>Download name</th></tr>"
-    + row("40c2b855-aaaa", "Microsoft DOS 3.31 (3.5).7z", "Microsoft DOS 3.31 (3.5-720k)", "3.31", "English", "1.2MB",
-          DOS_SHA1)
-    + row("40c2a912-bbbb", "Microsoft DOS 3.31 [Compaq OEM] (3.5).7z", "Microsoft DOS 3.31 [Compaq OEM] (3.5)", "3.31",
-          "English", "1.5MB", "ab" * 64)
+    + row(
+        "40c2b855-aaaa",
+        "Microsoft DOS 3.31 (3.5).7z",
+        "Microsoft DOS 3.31 (3.5-720k)",
+        "3.31",
+        "English",
+        "1.2MB",
+        DOS_SHA1,
+    )
+    + row(
+        "40c2a912-bbbb",
+        "Microsoft DOS 3.31 [Compaq OEM] (3.5).7z",
+        "Microsoft DOS 3.31 [Compaq OEM] (3.5)",
+        "3.31",
+        "English",
+        "1.5MB",
+        "ab" * 64,
+    )
     + "</table>"
 )
 RELEASE_31 = (
     "<table>"
-    + row("41574932-cccc", "Microsoft Windows 3.1 (3.10.103) (3.5).7z", "Microsoft Windows 3.1 (3.10.103) (3.5-1.44mb)",
-          "3.1", "English", "7MB", WIN_SHA512)
+    + row(
+        "41574932-cccc",
+        "Microsoft Windows 3.1 (3.10.103) (3.5).7z",
+        "Microsoft Windows 3.1 (3.10.103) (3.5-1.44mb)",
+        "3.1",
+        "English",
+        "7MB",
+        WIN_SHA512,
+    )
     + "</table>"
 )
 PRODUCT_MSDOS = (
@@ -68,7 +89,7 @@ class FakeSite:
         self.calls = []
 
     def __call__(self, url):
-        path = url[len(ww.SITE):]
+        path = url[len(ww.SITE) :]
         self.calls.append(path)
         return PAGES[path]
 
@@ -83,18 +104,23 @@ def put(root, rel, data):
 
 class Parsing(unittest.TestCase):
     def test_wanted(self):
-        wants = ww.parse_wanted([
-            "# comment",
-            "",
-            "https://winworldpc.com/product/ms-dos/622 | Microsoft MS-DOS 6.22 Plus Enhanced Tools (3.5).7z",
-            "windows-3/wfw-311 | a.7z | b.7z",
-            "/product/sunos",
-        ])
-        self.assertEqual([(w.product, w.release, w.names) for w in wants], [
-            ("ms-dos", "622", ["Microsoft MS-DOS 6.22 Plus Enhanced Tools (3.5).7z"]),
-            ("windows-3", "wfw-311", ["a.7z", "b.7z"]),
-            ("sunos", "", []),
-        ])
+        wants = ww.parse_wanted(
+            [
+                "# comment",
+                "",
+                "https://winworldpc.com/product/ms-dos/622 | Microsoft MS-DOS 6.22 Plus Enhanced Tools (3.5).7z",
+                "windows-3/wfw-311 | a.7z | b.7z",
+                "/product/sunos",
+            ]
+        )
+        self.assertEqual(
+            [(w.product, w.release, w.names) for w in wants],
+            [
+                ("ms-dos", "622", ["Microsoft MS-DOS 6.22 Plus Enhanced Tools (3.5).7z"]),
+                ("windows-3", "wfw-311", ["a.7z", "b.7z"]),
+                ("sunos", "", []),
+            ],
+        )
         with self.assertRaises(ValueError):
             ww.parse_wanted(["a/b/c"])
 
@@ -127,11 +153,14 @@ class Catalog(unittest.TestCase):
         wants = ww.parse_wanted(["ms-dos", "windows-3/31 | Microsoft Windows 3.1 (3.10.103) (3.5-1.44mb)"])
         logs = []
         entries = ww.catalog(wants, fetch, log=logs.append)
-        self.assertEqual([d.name for d in entries if d.wanted], [
-            "Microsoft DOS 3.31 (3.5).7z",
-            "Microsoft DOS 3.31 [Compaq OEM] (3.5).7z",
-            "Microsoft Windows 3.1 (3.10.103) (3.5).7z",  # matched by its link text
-        ])
+        self.assertEqual(
+            [d.name for d in entries if d.wanted],
+            [
+                "Microsoft DOS 3.31 (3.5).7z",
+                "Microsoft DOS 3.31 [Compaq OEM] (3.5).7z",
+                "Microsoft Windows 3.1 (3.10.103) (3.5).7z",  # matched by its link text
+            ],
+        )
         self.assertFalse(any(c.startswith("/download/") for c in site.calls))
         self.assertEqual(site.calls.count("/product/ms-dos/331"), 1)
         with self.assertRaises(PermissionError):
@@ -170,11 +199,16 @@ class Import(unittest.TestCase):
 
     def test_plan(self):
         plan = self.plan()
-        self.assertEqual([(s, d) for s, d, _, _ in plan.moves], [
-            ("incoming/Microsoft DOS 3.31 (3.5).7z", "mirror/winworldpc/ms-dos/331/Microsoft DOS 3.31 (3.5).7z"),
-            ("incoming/sub/Microsoft Windows 3.1 (3.10.103) (3.5).7z",
-             "mirror/winworldpc/windows-3/31/Microsoft Windows 3.1 (3.10.103) (3.5).7z"),
-        ])
+        self.assertEqual(
+            [(s, d) for s, d, _, _ in plan.moves],
+            [
+                ("incoming/Microsoft DOS 3.31 (3.5).7z", "mirror/winworldpc/ms-dos/331/Microsoft DOS 3.31 (3.5).7z"),
+                (
+                    "incoming/sub/Microsoft Windows 3.1 (3.10.103) (3.5).7z",
+                    "mirror/winworldpc/windows-3/31/Microsoft Windows 3.1 (3.10.103) (3.5).7z",
+                ),
+            ],
+        )
         meta = plan.moves[0][3]
         self.assertEqual(meta["sha512"], hashlib.sha512(DOS).hexdigest())
         self.assertEqual(meta["checksum"], DOS_SHA1)
@@ -183,11 +217,16 @@ class Import(unittest.TestCase):
         self.assertNotIn("wanted", meta)
         self.assertEqual([s for s, _, _ in plan.mismatched], ["incoming/Microsoft DOS 3.31 [Compaq OEM] (3.5).7z"])
         self.assertEqual(plan.unknown, ["incoming/random.7z"])
-        self.assertEqual(sorted((r, a) for r, _, a in plan.unpacked), [
-            ("incoming/Microsoft DOS 3.31 (3.5)", "mirror/winworldpc/ms-dos/331/Microsoft DOS 3.31 (3.5).7z"),
-            ("incoming/Microsoft Windows 3.1 (3.10.103) (3.5-1.44mb)",
-             "mirror/winworldpc/windows-3/31/Microsoft Windows 3.1 (3.10.103) (3.5).7z"),
-        ])
+        self.assertEqual(
+            sorted((r, a) for r, _, a in plan.unpacked),
+            [
+                ("incoming/Microsoft DOS 3.31 (3.5)", "mirror/winworldpc/ms-dos/331/Microsoft DOS 3.31 (3.5).7z"),
+                (
+                    "incoming/Microsoft Windows 3.1 (3.10.103) (3.5-1.44mb)",
+                    "mirror/winworldpc/windows-3/31/Microsoft Windows 3.1 (3.10.103) (3.5).7z",
+                ),
+            ],
+        )
 
     def test_already_in_mirror_is_a_duplicate(self):
         put(self.a, "mirror/winworldpc/ms-dos/331/Microsoft DOS 3.31 (3.5).7z", DOS)
@@ -236,15 +275,21 @@ class Verify(unittest.TestCase):
             put(a, m + "bad.7z.json", json.dumps({"bytes": 3, "sha512": "0" * 128}).encode())
             put(a, m + "bare.7z", b"x")
             put(a, m + "gone.7z.json", b"{}")
-            self.assertEqual(sorted(ww.verify(a)), [
-                "metadata without file: p/r/gone.7z.json",
-                "no metadata: p/r/bare.7z",
-                "sha512 differs: p/r/bad.7z",
-            ])
-            self.assertEqual(sorted(ww.verify(a, full=False)), [
-                "metadata without file: p/r/gone.7z.json",
-                "no metadata: p/r/bare.7z",
-            ])
+            self.assertEqual(
+                sorted(ww.verify(a)),
+                [
+                    "metadata without file: p/r/gone.7z.json",
+                    "no metadata: p/r/bare.7z",
+                    "sha512 differs: p/r/bad.7z",
+                ],
+            )
+            self.assertEqual(
+                sorted(ww.verify(a, full=False)),
+                [
+                    "metadata without file: p/r/gone.7z.json",
+                    "no metadata: p/r/bare.7z",
+                ],
+            )
 
 
 class Todo(unittest.TestCase):
