@@ -39,11 +39,20 @@ class Scan(unittest.TestCase):
     def test_skips_and_hashes_only_shared_sizes(self):
         entries = si.scan(self.roots, hash_all=False, previous=[])
         paths = sorted(e.where for e in entries)
-        self.assertEqual(paths, ["lab:iso/sol26.iso", "lab:iso/unique.iso", "lab:proms/ss5.bin",
-                                 "software:os/same-size.iso", "software:torrent/Solaris/sol26.iso"])
+        self.assertEqual(
+            paths,
+            [
+                "lab:iso/sol26.iso",
+                "lab:iso/unique.iso",
+                "lab:proms/ss5.bin",
+                "software:os/same-size.iso",
+                "software:torrent/Solaris/sol26.iso",
+            ],
+        )
         hashed = {e.where for e in entries if e.sha256}
-        self.assertEqual(hashed, {"lab:iso/sol26.iso", "software:os/same-size.iso",
-                                  "software:torrent/Solaris/sol26.iso"})
+        self.assertEqual(
+            hashed, {"lab:iso/sol26.iso", "software:os/same-size.iso", "software:torrent/Solaris/sol26.iso"}
+        )
 
     def test_symlinks_are_not_data(self):
         if not hasattr(os, "symlink"):
@@ -111,9 +120,11 @@ class Plan(unittest.TestCase):
 
     def test_mirror_copy_kept_before_other_archive_copies(self):
         h = "3" * 64
-        g = [si.Entry("software", "os/w/a.7z", 5, 1, h),
-             si.Entry("software", "mirror/winworldpc/W/1.0/a.7z", 5, 9, h),
-             si.Entry("lab", "a.7z", 5, 0, h)]
+        g = [
+            si.Entry("software", "os/w/a.7z", 5, 1, h),
+            si.Entry("software", "mirror/winworldpc/W/1.0/a.7z", 5, 9, h),
+            si.Entry("lab", "a.7z", 5, 0, h),
+        ]
         self.assertEqual(si.keeper(g, "software").path, "mirror/winworldpc/W/1.0/a.7z")
         g.append(si.Entry("software", "torrent/w/a.7z", 5, 9, h))
         self.assertEqual(si.keeper(g, "software").path, "torrent/w/a.7z")
@@ -128,13 +139,16 @@ class Plan(unittest.TestCase):
         ]
         script = si.links(entries, "software", "local", "/var/lib/vz/template/iso", "/mnt/software")
         lines = [ln for ln in script.splitlines() if ln.startswith("link ")]
-        self.assertEqual(lines, ["link '/var/lib/vz/template/iso/win98'\\''1.iso' "
-                                 "'/mnt/software/torrent/w98/WINDOWS_98_1.iso' " + h])
+        self.assertEqual(
+            lines,
+            ["link '/var/lib/vz/template/iso/win98'\\''1.iso' " "'/mnt/software/torrent/w98/WINDOWS_98_1.iso' " + h],
+        )
         self.assertIn("planned 1 files", script)
 
     def test_links_script_runs(self):
         import shutil
         import subprocess
+
         if not shutil.which("sh") or not shutil.which("sha256sum") or os.name == "nt":
             self.skipTest("needs a POSIX shell")
         with tempfile.TemporaryDirectory() as t:
@@ -143,9 +157,14 @@ class Plan(unittest.TestCase):
             c = put(t, "local/c.iso", b"diff")
             put(t, "sw/torrent/c.iso", b"DIFF")
             import hashlib
+
             hs = hashlib.sha256(b"same").hexdigest()
-            entries = [si.Entry("local", "a.iso", 4, 1, hs), si.Entry("software", "torrent/a.iso", 4, 1, hs),
-                       si.Entry("local", "c.iso", 4, 1, hs), si.Entry("software", "torrent/c.iso", 4, 1, hs)]
+            entries = [
+                si.Entry("local", "a.iso", 4, 1, hs),
+                si.Entry("software", "torrent/a.iso", 4, 1, hs),
+                si.Entry("local", "c.iso", 4, 1, hs),
+                si.Entry("software", "torrent/c.iso", 4, 1, hs),
+            ]
             script = si.links(entries, "software", "local", os.path.join(t, "local"), os.path.join(t, "sw"))
             out = subprocess.run(["sh", "-c", script], capture_output=True, text=True).stdout
             self.assertTrue(os.path.islink(a) and os.path.realpath(a) == os.path.realpath(b))
@@ -153,8 +172,9 @@ class Plan(unittest.TestCase):
             self.assertIn("linked 1, skipped 1", out)
 
     def test_destination_rules(self):
-        self.assertEqual(si.destination(si.Entry("lab", "Win98/drivers/vbe.zip", 1, 1), "software"),
-                         "drivers/Win98/drivers/vbe.zip")
+        self.assertEqual(
+            si.destination(si.Entry("lab", "Win98/drivers/vbe.zip", 1, 1), "software"), "drivers/Win98/drivers/vbe.zip"
+        )
         self.assertEqual(si.destination(si.Entry("lab", "iso/sol26.iso", 1, 1), "software"), "os/iso/sol26.iso")
         self.assertEqual(si.destination(si.Entry("software", "games/x.zip", 1, 1), "software"), "games/x.zip")
 

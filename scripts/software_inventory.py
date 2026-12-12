@@ -98,8 +98,11 @@ def walk(label: str, root: str, exclude: Iterable[str] = ()) -> Iterator[Entry]:
     for top, dirs, files in os.walk(root):
         rel_top = os.path.relpath(top, root).replace(os.sep, "/")
         prefix = "" if rel_top == "." else rel_top + "/"
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and prefix + d not in excluded
-                         and not os.path.islink(os.path.join(top, d)))
+        dirs[:] = sorted(
+            d
+            for d in dirs
+            if d not in SKIP_DIRS and prefix + d not in excluded and not os.path.islink(os.path.join(top, d))
+        )
         for name in sorted(files):
             full = os.path.join(top, name)
             rel = os.path.relpath(full, root).replace(os.sep, "/")
@@ -154,8 +157,13 @@ def parse_excludes(specs: Iterable[str]) -> dict[str, list[str]]:
     return out
 
 
-def scan(roots: list[tuple[str, str]], hash_all: bool, previous: list[Entry],
-         other: list[Entry] = (), exclude: dict[str, list[str]] | None = None) -> list[Entry]:
+def scan(
+    roots: list[tuple[str, str]],
+    hash_all: bool,
+    previous: list[Entry],
+    other: list[Entry] = (),
+    exclude: dict[str, list[str]] | None = None,
+) -> list[Entry]:
     """other: entries from another host's manifest; their sizes count as shared, so that a file
     whose only copy is on that host is hashed here too. exclude: folders to leave out, per root."""
     exclude = exclude or {}
@@ -190,12 +198,20 @@ def keeper(group: list[Entry], archive: str) -> Entry:
     """The copy to keep: in the archive's torrent/ first (it is seeded), then its mirror/ (kept as
     the source publishes it), then elsewhere in the archive but not incoming/, then incoming/,
     then the oldest."""
+
     def rank(e: Entry) -> tuple:
         in_archive = e.root == archive
-        source = 0 if in_archive and e.path.startswith("torrent/") else \
-            1 if in_archive and e.path.startswith("mirror/") else \
-            3 if in_archive and e.path.startswith("incoming/") else 2
+        source = (
+            0
+            if in_archive and e.path.startswith("torrent/")
+            else 1
+            if in_archive and e.path.startswith("mirror/")
+            else 3
+            if in_archive and e.path.startswith("incoming/")
+            else 2
+        )
         return (source, not in_archive, e.mtime, e.where)
+
     return min(group, key=rank)
 
 
@@ -214,16 +230,20 @@ def plan(entries: list[Entry], archive: str) -> str:
         by_root[e.root][1] += e.size
     saved = sum(e.size for g in dups for e in g) - sum(g[0].size for g in dups)
 
-    lines = ["# Software archive inventory (dry run)", "",
-             "Nothing was changed. Sizes in GiB.", "",
-             "| Root | Files | Size |", "|---|---:|---:|"]
+    lines = [
+        "# Software archive inventory (dry run)",
+        "",
+        "Nothing was changed. Sizes in GiB.",
+        "",
+        "| Root | Files | Size |",
+        "|---|---:|---:|",
+    ]
     for root in sorted(by_root):
         n, size = by_root[root]
         lines.append(f"| {root} | {n} | {gib(size)} |")
     lines += ["", f"Groups of identical files: {len(dups)}; links instead of copies would free {gib(saved)} GiB.", ""]
 
-    lines += ["## Identical files", "",
-              "| Size | Keep | Under Software/ | Becomes a link |", "|---:|---|---|---|"]
+    lines += ["## Identical files", "", "| Size | Keep | Under Software/ | Becomes a link |", "|---:|---|---|---|"]
     for g in dups:
         k = keeper(g, archive)
         others = "<br>".join(md(e.where) for e in sorted(g, key=lambda e: e.where) if e is not k)
@@ -243,13 +263,22 @@ def plan(entries: list[Entry], archive: str) -> str:
                 c[0] += 1
                 c[1] += e.size
                 c[2].add(top_folder(k.path))
-    lines += ["", "## Outside copies the archive already has", "",
-              "They can be removed, or replaced by links, once their consumer reads from the archive.", "",
-              "| Root | Folder | Files | Size | Archive copy in |", "|---|---|---:|---:|---|"]
+    lines += [
+        "",
+        "## Outside copies the archive already has",
+        "",
+        "They can be removed, or replaced by links, once their consumer reads from the archive.",
+        "",
+        "| Root | Folder | Files | Size | Archive copy in |",
+        "|---|---|---:|---:|---|",
+    ]
     for (root, folder), (n, size, where) in sorted(covered.items()):
         lines.append(f"| {root} | {md(folder)} | {n} | {gib(size)} | {', '.join(sorted(where))} |")
-    lines += ["", f"Total: {sum(c[0] for c in covered.values())} files, "
-                  f"{gib(sum(c[1] for c in covered.values()))} GiB.", ""]
+    lines += [
+        "",
+        f"Total: {sum(c[0] for c in covered.values())} files, " f"{gib(sum(c[1] for c in covered.values()))} GiB.",
+        "",
+    ]
 
     # Content with no copy in the archive (unique, or duplicated only outside it), one line per
     # folder. A group duplicated only outside the archive is counted once, at its kept copy.
@@ -265,13 +294,19 @@ def plan(entries: list[Entry], archive: str) -> str:
             m = missing[(e.root, folder_of(e.path))]
             m[0] += 1
             m[1] += e.size
-    lines += ["## Not in the archive yet", "",
-              "| Root | Folder | Files | Size | Suggested under Software/ |", "|---|---|---:|---:|---|"]
+    lines += [
+        "## Not in the archive yet",
+        "",
+        "| Root | Folder | Files | Size | Suggested under Software/ |",
+        "|---|---|---:|---:|---|",
+    ]
     for (root, folder), (n, size) in sorted(missing.items()):
         dest = folder_of(destination(Entry(root, f"{folder}/x", 0, 0), archive))
         lines.append(f"| {root} | {md(folder)} | {n} | {gib(size)} | {md(dest)} |")
-    lines += ["", f"Total: {sum(m[0] for m in missing.values())} files, "
-                  f"{gib(sum(m[1] for m in missing.values()))} GiB."]
+    lines += [
+        "",
+        f"Total: {sum(m[0] for m in missing.values())} files, " f"{gib(sum(m[1] for m in missing.values()))} GiB.",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -348,10 +383,16 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", required=True, help="manifest to write (JSON lines)")
     s.add_argument("--hash", choices=("dups", "all"), default="dups")
     s.add_argument("--previous", action="append", default=[], help="earlier manifest to reuse hashes from")
-    s.add_argument("--sizes-from", action="append", default=[],
-                   help="another host's manifest: a size found there counts as shared")
-    s.add_argument("--exclude", action="append", default=[], metavar="LABEL:FOLDER",
-                   help="leave out one folder of a root and everything below it, e.g. lab:disks")
+    s.add_argument(
+        "--sizes-from", action="append", default=[], help="another host's manifest: a size found there counts as shared"
+    )
+    s.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="LABEL:FOLDER",
+        help="leave out one folder of a root and everything below it, e.g. lab:disks",
+    )
     s.add_argument("roots", nargs="+", metavar="LABEL=PATH")
     p = sub.add_parser("plan", help="write the report from manifests")
     p.add_argument("--out", required=True, help="Markdown report to write")
@@ -360,14 +401,18 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("links", help="write a script that replaces one root's copies by symlinks")
     k.add_argument("--out", required=True, help="shell script to write")
     k.add_argument("--archive", default="software", help="root label of the archive itself")
-    k.add_argument("--root", required=True, metavar="LABEL=PATH",
-                   help="the root whose copies become links, and its path on the host that runs the script")
+    k.add_argument(
+        "--root",
+        required=True,
+        metavar="LABEL=PATH",
+        help="the root whose copies become links, and its path on the host that runs the script",
+    )
     k.add_argument("--archive-path", required=True, help="where the archive is mounted on that host")
     k.add_argument("manifests", nargs="+")
     a = ap.parse_args(argv)
 
     if a.cmd == "links":
-        (label, path), = parse_roots([a.root])
+        ((label, path),) = parse_roots([a.root])
         if label == a.archive:
             raise SystemExit("--root must not be the archive")
         with open(a.out, "w", encoding="utf-8", newline="\n") as f:
@@ -376,8 +421,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.cmd == "scan":
-        entries = scan(parse_roots(a.roots), a.hash == "all", load(a.previous), load(a.sizes_from),
-                       parse_excludes(a.exclude))
+        entries = scan(
+            parse_roots(a.roots), a.hash == "all", load(a.previous), load(a.sizes_from), parse_excludes(a.exclude)
+        )
         with open(a.out, "w", encoding="utf-8") as f:
             for e in entries:
                 f.write(e.to_json() + "\n")
