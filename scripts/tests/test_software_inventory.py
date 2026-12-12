@@ -141,7 +141,7 @@ class Plan(unittest.TestCase):
         lines = [ln for ln in script.splitlines() if ln.startswith("link ")]
         self.assertEqual(
             lines,
-            ["link '/var/lib/vz/template/iso/win98'\\''1.iso' " "'/mnt/software/torrent/w98/WINDOWS_98_1.iso' " + h],
+            ["link '/var/lib/vz/template/iso/win98'\\''1.iso' '/mnt/software/torrent/w98/WINDOWS_98_1.iso' " + h],
         )
         self.assertIn("planned 1 files", script)
 

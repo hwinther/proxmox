@@ -276,7 +276,7 @@ def plan(entries: list[Entry], archive: str) -> str:
         lines.append(f"| {root} | {md(folder)} | {n} | {gib(size)} | {', '.join(sorted(where))} |")
     lines += [
         "",
-        f"Total: {sum(c[0] for c in covered.values())} files, " f"{gib(sum(c[1] for c in covered.values()))} GiB.",
+        f"Total: {sum(c[0] for c in covered.values())} files, {gib(sum(c[1] for c in covered.values()))} GiB.",
         "",
     ]
 
@@ -305,7 +305,7 @@ def plan(entries: list[Entry], archive: str) -> str:
         lines.append(f"| {root} | {md(folder)} | {n} | {gib(size)} | {md(dest)} |")
     lines += [
         "",
-        f"Total: {sum(m[0] for m in missing.values())} files, " f"{gib(sum(m[1] for m in missing.values()))} GiB.",
+        f"Total: {sum(m[0] for m in missing.values())} files, {gib(sum(m[1] for m in missing.values()))} GiB.",
     ]
     return "\n".join(lines) + "\n"
 
