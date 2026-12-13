@@ -19,6 +19,9 @@ resources:
 - kyverno-rbac-generate-pbs-encryption-keyfile.yaml
 - grafana-pbs-backup-cronjob.yaml
 - kyverno-policyexception-node-exporter-hostpath.yaml
+# Container logs from every production node -> Loki (DaemonSet; hostPath via the exception).
+- alloy-helmrelease.yaml
+- kyverno-policyexception-alloy-hostpath.yaml
 # Tier-1 custom alerting (gaps not covered by kube-prometheus-stack defaults): Ceph, CNPG Postgres,
 # RabbitMQ. Labeled release=obs-kps so the operator ruleSelector picks them up.
 - prometheusrule-ceph.yaml

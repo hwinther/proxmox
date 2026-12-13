@@ -184,6 +184,24 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** check the next Dependabot digest PR (or #1200 after a rebase), including that its token may post the comment.
 - **Done when:** one Dependabot digest PR has the comment.
 
+### 18c. Pod logs in Loki: verify the Alloy rollout (new 2026-12-13)
+
+- **State (2026-12-13):** until now no production pod logs reached Loki; only edge-sdr pods (fluent-bit), OTLP from our own apps, OPNsense syslog and the LAN hosts' agents did. The `obs-alloy` DaemonSet (`clusters/production/apps/observability/alloy-helmrelease.yaml`) now tails `/var/log/pods` on every node and pushes to the Loki gateway with `job="kubernetes-pods"`. Loki ingest limits were raised to 10/20 MB/s for the first start. Not yet measured: daily volume, number of streams, Loki memory (SingleBinary, 1536Mi limit, 501Mi before) and MinIO space for 14 days.
+- **Do:** after a day, check `sum by (namespace) (bytes_over_time({job="kubernetes-pods"}[24h]))`, Loki memory and MinIO bucket size. Drop or rate-limit the noisiest containers in `loki.process` if needed, and add an alert on Alloy write failures (`loki_write_dropped_entries_total`).
+- **Done when:** a day of pod logs is in Loki, Loki stays under its memory limit, and the volume is written down here. Then tick the pod-log item in `cluster-architecture-plan.md`.
+
+### 18d. Node logs from the k0s VMs (new 2026-12-13)
+
+- **State (2026-12-13):** the k0s node VMs run Alpine with OpenRC, so there is no journald. kubelet, containerd and k0s write to files under `/var/log` (for example `/var/log/k0s.log`), and kernel messages (OOM kills inside the guest, CSI, NFS) go to syslog only if a syslog daemon runs. None of it reaches Loki.
+- **Do:** check on one node which files exist and whether `syslogd` writes `/var/log/messages`. Then add those paths to the Alloy config (a `local.file_match` on the node's `/var/log`, which Alloy already mounts) with a `job="k0s-node"` label.
+- **Done when:** kubelet, k0s and kernel lines from every node are searchable in Loki.
+
+### 18e. Proxmox host and PBS logs to Loki (host; new 2026-12-13)
+
+- **State (2026-12-13):** no Proxmox host or PBS logs reach Loki, and Prometheus has no PBS metrics. On 2026-12-12 a host OOM killed two VMs on office-pve-amd; the order of events had to be rebuilt from 30-second Prometheus samples because the kernel log, the VM start/stop tasks and the Ceph logs were only on the host. The same week a long read on a PBS datastore could only be guessed to be a verify job (see also item 6).
+- **Do (host):** install Grafana Alloy on each Proxmox host and PBS server from Grafana's apt repository, with `loki.source.journal` (kernel, `pvedaemon`, `pve-ha-*`, `qmeventd`, Ceph units) and a file source for `/var/log/pve/tasks/` and `/var/log/proxmox-backup/tasks/`, pushing to the Loki NodePort (`:30080`) with `job="proxmox-host"` and a `host` label. Give the push endpoint a stable address first (same problem as 18a: one fixed node address loses logs when that node is down). Add a `pbs-exporter` scrape for verify, GC, prune and datastore usage.
+- **Done when:** an OOM kill, a `qmstart` task and a PBS verify task on any host can be found in Loki, and PBS task status is in Prometheus.
+
 ## Parked by the owner
 
 Don't start these without being asked.
