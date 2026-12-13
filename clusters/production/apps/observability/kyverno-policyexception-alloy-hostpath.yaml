@@ -1,0 +1,16 @@
+# Grafana Alloy (obs-alloy DaemonSet) reads container logs from the host's /var/log/pods and keeps its
+# read positions in the host's /var/lib/alloy. Same mechanism as node-exporter-hostpath.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: alloy-hostpath
+  namespace: observability-production
+spec:
+  policyRefs:
+  - name: wsh-disallow-host-path
+    kind: ValidatingPolicy
+  matchConditions:
+  - name: scope
+    expression: >-
+      object.metadata.namespace == 'observability-production' &&
+      object.metadata.?labels['app.kubernetes.io/name'].orValue('') == 'alloy'

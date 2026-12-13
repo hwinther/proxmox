@@ -1,0 +1,145 @@
+# Grafana Alloy DaemonSet: container logs from every production node -> Loki (obs-loki-gateway).
+# Until this existed, production pod logs were only in `kubectl logs`, so they were gone with the pod
+# (seen 2026-12-12: an OOM on a Proxmox host killed k0s-prod01 and its pods' logs with it).
+#
+# Each pod tails /var/log/pods for the pods on its own node (field selector on HOSTNAME, which the
+# chart sets to spec.nodeName). Positions live in a hostPath (/var/lib/alloy), so a restarted Alloy
+# pod resumes where it stopped instead of re-sending every file. hostPath needs the PolicyException in
+# kyverno-policyexception-alloy-hostpath.yaml.
+#
+# Labels: cluster, namespace, pod, container, node, app (app.kubernetes.io/name), job=kubernetes-pods.
+# Example: {job="kubernetes-pods", namespace="postgres-production"} |= "ERROR"
+# Node journals (kubelet, k0s, kernel) are not collected yet: the nodes run Alpine/OpenRC, see the
+# backlog.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: obs-alloy
+  namespace: observability-production
+spec:
+  # Detect manual changes to Helm-managed resources (warn-only; flip to enabled per-release once proven quiet).
+  driftDetection:
+    mode: warn
+  interval: 30m
+  timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: alloy
+      version: "1.16.1"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: observability-production
+  values:
+    controller:
+      type: daemonset
+      # Run on every node, controllers included; logs matter most on the node that is in trouble.
+      tolerations:
+      - operator: Exists
+      volumes:
+        extra:
+        - name: alloy-data
+          hostPath:
+            path: /var/lib/alloy
+            type: DirectoryOrCreate
+    alloy:
+      enableReporting: false
+      storagePath: /var/lib/alloy
+      mounts:
+        # /var/log from the host (read-only in the chart); k0s/containerd writes /var/log/pods.
+        varlog: true
+        extra:
+        - name: alloy-data
+          mountPath: /var/lib/alloy
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      configMap:
+        content: |
+          discovery.kubernetes "pods" {
+            role = "pod"
+            selectors {
+              role  = "pod"
+              field = "spec.nodeName=" + sys.env("HOSTNAME")
+            }
+          }
+
+          discovery.relabel "pods" {
+            targets = discovery.kubernetes.pods.targets
+
+            rule {
+              source_labels = ["__meta_kubernetes_namespace"]
+              target_label  = "namespace"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_name"]
+              target_label  = "pod"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_container_name"]
+              target_label  = "container"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_node_name"]
+              target_label  = "node"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+              target_label  = "app"
+            }
+            // /var/log/pods/<namespace>_<pod>_<uid>/<container>/<restart>.log
+            rule {
+              source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+              separator     = "/"
+              target_label  = "__path__"
+              replacement   = "/var/log/pods/*$1/*.log"
+            }
+          }
+
+          local.file_match "pods" {
+            path_targets = discovery.relabel.pods.output
+          }
+
+          loki.source.file "pods" {
+            targets    = local.file_match.pods.targets
+            forward_to = [loki.process.pods.receiver]
+          }
+
+          loki.process "pods" {
+            // containerd CRI format: <time> <stream> <P|F> <message>; joins partial lines.
+            stage.cri {}
+
+            stage.static_labels {
+              values = {
+                cluster = "production",
+                job     = "kubernetes-pods",
+              }
+            }
+
+            // The file path is one stream per container restart; namespace/pod/container already say it.
+            stage.label_drop {
+              values = ["filename"]
+            }
+
+            forward_to = [loki.write.loki.receiver]
+          }
+
+          loki.write "loki" {
+            endpoint {
+              url       = "http://obs-loki-gateway.observability-production.svc.cluster.local/loki/api/v1/push"
+              tenant_id = "foo"
+            }
+          }
+    serviceMonitor:
+      enabled: true
+      additionalLabels:
+        release: obs-kps

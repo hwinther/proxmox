@@ -51,6 +51,9 @@ The physical hosts run `smartctl_exporter` (`:9633`) and `node-exporter` (`:9100
 | `obs-loki`           | Loki + gateway + MinIO                              |
 | `obs-tempo`          | Tempo + metrics generator → Prometheus remote_write |
 | `obs-otel-collector` | OTLP → Tempo / Loki / Prometheus OTLP               |
+| `obs-alloy`          | DaemonSet: container logs from every node → Loki    |
+
+Pod logs in Loki: `{job="kubernetes-pods", namespace="<ns>"}`, with the labels `pod`, `container`, `node` and `app` (`app.kubernetes.io/name`). Kept 14 days. Node journals, Proxmox hosts and PBS are not collected yet (`docs/backlog.md`).
 
 ### Where are the Deployments?
 
