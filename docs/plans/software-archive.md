@@ -29,6 +29,7 @@ Software/
   drivers/    drivers, by hardware
   games/      games (not seeded)
   firmware/   PROMs, BIOS and option ROMs
+  iso/        discs we make ourselves: a recipe per disc, and the few files that exist only there
 ```
 
 - **Permissions:** NFSv4 ACL with `aclinherit=passthrough`. Every folder carries `owner@`, `group@` and `everyone@` (read) entries with the `fd` inherit flags; without them, files written over NFS took the mode the client asked for (770 from the torrent client) and the read-only readers could not open them.
@@ -36,6 +37,7 @@ Software/
 - **Duplicates** are relative symlinks to one copy, not ZFS dedup (its table costs RAM for every block of the pool and can't be undone without rewriting the data). A file under `torrent/` stays where the client seeds it; `os/` and the others link to it.
 - **Sources stay as published:** `torrent/` and `mirror/<source>/` hold the original files (archives included) and nothing derived. `mirror/winworldpc/` is a limited mirror of WinWorld kept by `scripts/winworld_mirror.py`: `wanted.txt` lists the products and releases we want, `catalog.json` is what the site lists for them, and each download sits as the site serves it (`.7z`) in `<product>/<release>/`, named by the site's URL slugs, with a `.7z.json` next to it (download id and URL, version, language, media, the site's checksum, our sha512, import date). Files are downloaded by hand in a browser into `incoming/` (daily quota, and robots.txt disallows `/download/`); `import` matches them by name, checks them against the site's checksum and writes a script that moves them in. Unpacked copies are not kept in the mirror; the lab unpacks on demand. When a copy is kept, `torrent/` wins over `mirror/`, and both win over the sorted folders.
 - **Unpacking on demand:** disk and CD images inside archives are not kept unpacked next to them. The lab unpacks one into its cache (keyed by sha256) when a VM needs it. A lasting unpacked copy under `os/` is a deliberate choice for media used often. Existing unpacked copies are compared with their archive's contents and removed when identical.
+- **Our own discs** (drivers and tools for DOS and Windows 9x) are built from a recipe, `iso/<disc>/<disc>.recipe`, by `scripts/build_iso.py`. Each line names a folder on the disc and the archive file it comes from, packed or not. Files with no other home lie in `iso/<disc>/files/` in the disc's own layout.
 - **Exports:** `torrent/` read-write for the storage network (no uid mapping: the client already writes as 1100:1000). The whole dataset read-only for the lab PVE node and the CI runner. The owner adds files over SMB.
 - **Incomplete downloads** carry the client's `.!qB` extension (global setting); every tool below skips `*.!qB` and `.incomplete/`.
 - **Consumers keep their own layout as a link tree** in front of the archive: the lab tooling (`wsh-lab mirror link/sync` in wsh-pve) builds the folder names it expects from links into `/mnt/software`, and PVE ISO storage gets a directory storage whose `template/iso/` holds links.
