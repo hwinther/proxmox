@@ -48,6 +48,17 @@ mkisofs -l -o dos_drivers.iso dosdrivers/
 mkisofs -l -o dos_games.iso dos_games/
 ```
 
+`dos_drivers.iso` is now built from a recipe in the software archive, `iso/dos_drivers/dos_drivers.recipe`, by
+[`scripts/build_iso.py`](scripts/build_iso.py). The recipe names the archive file each folder comes from. The
+commands above remain as the record of how the first discs were made: the default is 8.3 names, `-l` allows 31
+characters, which DOS may not open. The script writes 8.3 names plus Joliet, so DOS and Windows 9x each see names
+they can use.
+
+```bash
+python3 scripts/build_iso.py check --archive /mnt/software /mnt/software/iso/dos_drivers/dos_drivers.recipe
+python3 scripts/build_iso.py build --archive /mnt/software /mnt/software/iso/dos_drivers/dos_drivers.recipe --out dos_drivers.iso
+```
+
 ## LXC creation
 
 ```bash

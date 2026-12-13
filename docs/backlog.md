@@ -156,7 +156,7 @@ When you finish or re-check an item, update it here in the same PR.
 ### 16a. One software archive on the NAS
 
 - **State (2026-12-12):** dataset, folders and exports exist, with inheritable ACLs so files written over NFS stay readable; the seeding client has 56 torrents in `torrent/`; two sources are mirrored under `mirror/`; the lab PVE node and the CI runner mount it read-only. The inventory has run. See [`plans/software-archive.md`](plans/software-archive.md).
-- **Do:** the lab PVE node's local copies are links now (2026-12-12); the runner's lab containers bind the mounts that media links point into (wsh-pve #701), so its `iso/` copies can become links next (about 32 GiB). Sort `incoming/`: import the WinWorld downloads with `winworld_mirror.py` (re-download the ones only kept unpacked), and move the rest into `os/`, `apps/` and `drivers/`.
+- **Do:** the lab PVE node's local copies are links now (2026-12-12); the runner's lab containers bind the mounts that media links point into (wsh-pve #701), so its `iso/` copies can become links next (about 32 GiB). `incoming/` is sorted and the other PVE nodes' local ISOs are removed (2026-12-13). Write recipes for the DOS and Windows 95 games discs too (`scripts/build_iso.py`; the drivers disc has one), and boot the new drivers disc in DOS and Windows 9x before the old ISO is deleted.
 
 ## Monitoring
 
