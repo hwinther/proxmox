@@ -184,11 +184,20 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** check the next Dependabot digest PR (or #1200 after a rebase), including that its token may post the comment.
 - **Done when:** one Dependabot digest PR has the comment.
 
-### 18c. Pod logs in Loki: verify the Alloy rollout (new 2026-12-13)
+### 18c. Pod logs in Loki: trim the noise and alert on write failures (new 2026-12-13)
 
-- **State (2026-12-13):** until now no production pod logs reached Loki; only edge-sdr pods (fluent-bit), OTLP from our own apps, OPNsense syslog and the LAN hosts' agents did. The `obs-alloy` DaemonSet (`clusters/production/apps/observability/alloy-helmrelease.yaml`) now tails `/var/log/pods` on every node and pushes to the Loki gateway with `job="kubernetes-pods"`. Loki ingest limits were raised to 10/20 MB/s for the first start. Not yet measured: daily volume, number of streams, Loki memory (SingleBinary, 1536Mi limit, 501Mi before) and MinIO space for 14 days.
-- **Do:** after a day, check `sum by (namespace) (bytes_over_time({job="kubernetes-pods"}[24h]))`, Loki memory and MinIO bucket size. Drop or rate-limit the noisiest containers in `loki.process` if needed, and add an alert on Alloy write failures (`loki_write_dropped_entries_total`).
-- **Done when:** a day of pod logs is in Loki, Loki stays under its memory limit, and the volume is written down here. Then tick the pod-log item in `cluster-architecture-plan.md`.
+- **State (2026-12-14):** the `obs-alloy` DaemonSet (`clusters/production/apps/observability/alloy-helmrelease.yaml`, merged 2026-12-13) has shipped a full day of pod logs with `job="kubernetes-pods"`. The rollout check passed:
+  - Volume: 526 MB/day uncompressed in Loki (Alloy sent 580 MB including labels), 133 streams over 24h.
+  - By node: prod03 180 MB, prod04 126 MB, prod02 116 MB, prod01 61 MB, prod05 43 MB.
+  - By namespace: kube-system 283 MB, observability 118 MB (gateway nginx 57, OTel collector 35, Loki 19), flux-system 31, kubescape 19, ceph-csi 15, kyverno 11, everything else under 10 MB each.
+  - **`konnectivity-agent` alone is 282 MB/day (54 %)**, nearly all info-level `"received DATA"` and `"write to remote"` lines per tunnelled request; 159 MB of it is on prod03.
+  - Loki peaked at 860 MiB of its 1536Mi limit, with no restarts. Alloy peaked at 320 MiB of 512Mi (prod05), with no restarts, no warn or error lines in the last hour and `loki_write_dropped_entries_total` unchanged.
+  - MinIO (`obs-minio-data`): 870 MB used of 19.5 GiB. Growth was 126 MB in the last day against 50 MB the day before, so pod logs add about 75 MB/day compressed, roughly 1 GB at 14 days' retention.
+- **Do:**
+  - Drop the konnectivity-agent `received DATA` / `write to remote` lines with a `stage.drop` in `loki.process`, keeping its warnings and errors.
+  - Add a PrometheusRule on `increase(loki_write_dropped_entries_total[15m]) > 0` and on Alloy pods not ready.
+  - Optionally lower the Loki ingest limits (raised to 10/20 MB/s for the first start) back towards the defaults; the steady rate is about 6 KB/s.
+- **Done when:** konnectivity-agent is below 10 MB/day in Loki and the alert rule is loaded.
 
 ### 18d. Node logs from the k0s VMs (new 2026-12-13)
 
