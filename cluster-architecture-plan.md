@@ -199,7 +199,7 @@ Minimal RBAC for a homelab — most of it is handled automatically.
 Single observability stack on the VM workers, scraping all nodes including RPis.
 
 - [ ] Prometheus scrapes all nodes and pods natively (no federation needed)
-- [ ] Loki collects logs from all pods (Promtail/Alloy DaemonSet on every node including RPis)
+- [x] Loki collects logs from all pods (Alloy DaemonSet on production since 2026-12-13, fluent-bit on the edge-sdr Pis)
 - [ ] Grafana dashboards for SDR workloads, Ceph health, cluster overview
 - [ ] Hubble (Cilium) for network flow visibility
 
