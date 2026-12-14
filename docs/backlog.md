@@ -184,7 +184,7 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** check the next Dependabot digest PR (or #1200 after a rebase), including that its token may post the comment.
 - **Done when:** one Dependabot digest PR has the comment.
 
-### 18c. Pod logs in Loki: trim the noise and alert on write failures (new 2026-12-13)
+### 18c. Pod logs in Loki: verify the noise filter and write alerts (new 2026-12-13)
 
 - **State (2026-12-14):** the `obs-alloy` DaemonSet (`clusters/production/apps/observability/alloy-helmrelease.yaml`, merged 2026-12-13) has shipped a full day of pod logs with `job="kubernetes-pods"`. The rollout check passed:
   - Volume: 526 MB/day uncompressed in Loki (Alloy sent 580 MB including labels), 133 streams over 24h.
@@ -193,11 +193,11 @@ When you finish or re-check an item, update it here in the same PR.
   - **`konnectivity-agent` alone is 282 MB/day (54 %)**, nearly all info-level `"received DATA"` and `"write to remote"` lines per tunnelled request; 159 MB of it is on prod03.
   - Loki peaked at 860 MiB of its 1536Mi limit, with no restarts. Alloy peaked at 320 MiB of 512Mi (prod05), with no restarts, no warn or error lines in the last hour and `loki_write_dropped_entries_total` unchanged.
   - MinIO (`obs-minio-data`): 870 MB used of 19.5 GiB. Growth was 126 MB in the last day against 50 MB the day before, so pod logs add about 75 MB/day compressed, roughly 1 GB at 14 days' retention.
+- **Change (2026-12-14):** `loki.process` now drops konnectivity-agent info lines (klog `I…`) and keeps its warnings and errors. Measured over the same day, that leaves about 10 KB/day from it. `prometheusrule-alloy.yaml` alerts on `loki_write_dropped_entries_total` increasing (per pod and reason) and on unavailable `obs-alloy` pods.
 - **Do:**
-  - Drop the konnectivity-agent `received DATA` / `write to remote` lines with a `stage.drop` in `loki.process`, keeping its warnings and errors.
-  - Add a PrometheusRule on `increase(loki_write_dropped_entries_total[15m]) > 0` and on Alloy pods not ready.
+  - A day after the change, check `sum(bytes_over_time({container="konnectivity-agent"}[24h]))` and `loki_process_dropped_lines_total{reason="konnectivity_info"}`, and check that the `alloy` rule group is loaded in Prometheus.
   - Optionally lower the Loki ingest limits (raised to 10/20 MB/s for the first start) back towards the defaults; the steady rate is about 6 KB/s.
-- **Done when:** konnectivity-agent is below 10 MB/day in Loki and the alert rule is loaded.
+- **Done when:** konnectivity-agent is below 10 MB/day in Loki and the alert rules are loaded.
 
 ### 18d. Node logs from the k0s VMs (new 2026-12-13)
 

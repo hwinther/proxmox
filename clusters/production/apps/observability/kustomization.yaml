@@ -74,6 +74,8 @@ resources:
 - prometheusrule-csp.yaml
 # BIND (job `bind`): named down and zone serial drift between primary and secondaries.
 - prometheusrule-dns.yaml
+# Alloy pod-log shipping: dropped writes to Loki and unavailable DaemonSet pods.
+- prometheusrule-alloy.yaml
 - minio-deployment.yaml
 - minio-buckets-job.yaml
 
