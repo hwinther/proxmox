@@ -130,7 +130,6 @@ spec:
             listen_address: ${env:MY_POD_IP}:5514
           protocol: rfc5424
       processors:
-        batch: {}
         memory_limiter:
           check_interval: 5s
           limit_percentage: 80
@@ -319,19 +318,28 @@ spec:
               - key: fw.interface
               - key: fw.action
               - key: fw.direction
+      # Batching is done in each exporter's sending queue (exporterhelper), not by the batch processor,
+      # which is deprecated since collector 0.167.0. `batch: {}` keeps the processor's old defaults:
+      # 8192 items or 200 ms, whichever comes first.
       exporters:
         otlp:
           endpoint: obs-tempo.observability-production.svc.cluster.local:4317
           tls:
             insecure: true
+          sending_queue:
+            batch: {}
         otlphttp/prometheus:
           endpoint: http://obs-kps-kube-prometheus-st-prometheus.observability-production.svc.cluster.local:9090/api/v1/otlp
           tls:
             insecure: true
+          sending_queue:
+            batch: {}
         otlphttp/loki:
           endpoint: http://obs-loki-gateway.observability-production.svc.cluster.local/otlp
           tls:
             insecure: true
+          sending_queue:
+            batch: {}
           headers:
             X-Scope-OrgID: foo
       service:
@@ -348,28 +356,28 @@ spec:
         pipelines:
           traces:
             receivers: [ otlp ]
-            processors: [ memory_limiter, batch ]
+            processors: [ memory_limiter ]
             exporters: [ otlp ]
           metrics:
             receivers: [ otlp ]
-            processors: [ memory_limiter, batch ]
+            processors: [ memory_limiter ]
             exporters: [ otlphttp/prometheus ]
           # Separate pipeline so delta_to_cumulative only sees the count connector's counters
           # (naxsi_blocks, csp_violations). Name kept to avoid churning the running pipeline.
           metrics/naxsi:
             receivers: [ count ]
-            processors: [ memory_limiter, delta_to_cumulative, batch ]
+            processors: [ memory_limiter, delta_to_cumulative ]
             exporters: [ otlphttp/prometheus ]
           logs:
             receivers: [ otlp ]
-            processors: [ memory_limiter, transform/csp-classify, batch ]
+            processors: [ memory_limiter, transform/csp-classify ]
             exporters: [ otlphttp/loki, count ]
           logs/syslog:
             receivers: [ syslog ]
-            processors: [ memory_limiter, filter/drop-filterlog, transform/source-ip, transform/naxsi-classify, geoip, resource/syslog, batch ]
+            processors: [ memory_limiter, filter/drop-filterlog, transform/source-ip, transform/naxsi-classify, geoip, resource/syslog ]
             exporters: [ otlphttp/loki, count ]
           # Same syslog receiver, fanned out: each pipeline keeps only its own records.
           logs/filterlog:
             receivers: [ syslog ]
-            processors: [ memory_limiter, filter/only-filterlog, transform/filterlog, resource/filterlog, batch ]
+            processors: [ memory_limiter, filter/only-filterlog, transform/filterlog, resource/filterlog ]
             exporters: [ otlphttp/loki, count ]
