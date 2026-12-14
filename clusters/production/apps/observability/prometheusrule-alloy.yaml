@@ -1,0 +1,34 @@
+# Alloy pod-log shipping (alloy-helmrelease.yaml). release=obs-kps so the operator ruleSelector picks
+# it up. Metrics come from the chart's ServiceMonitor (job="obs-alloy").
+#
+# loki_write_dropped_entries_total counts lines Alloy gave up on, by reason (ingester_error,
+# rate_limited, stream_limited, queue_is_full, batch_too_large). Expect a burst of ingester_error
+# ("timestamp too old") only when an Alloy pod starts without its positions file and backfills old
+# files, as on the first rollout on 2026-12-13. Lines dropped on purpose in loki.process
+# (stage.drop) are counted in loki_process_dropped_lines_total and are not alerted on.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alloy
+  labels:
+    release: obs-kps
+spec:
+  groups:
+  - name: alloy
+    rules:
+    - alert: AlloyLokiWriteDropping
+      expr: sum by (pod, reason) (increase(loki_write_dropped_entries_total{job="obs-alloy"}[15m])) > 0
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Alloy {{ $labels.pod }} is dropping log lines ({{ $labels.reason }})"
+        description: "{{ $labels.pod }} could not deliver log lines to Loki for >15m (reason {{ $labels.reason }}). Those pod logs are lost. rate_limited/stream_limited: Loki limits_config in loki-helmrelease.yaml; ingester_error: check obs-loki-0 logs and memory."
+    - alert: AlloyPodsUnavailable
+      expr: kube_daemonset_status_number_unavailable{namespace="observability-production",daemonset="obs-alloy"} > 0
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: "{{ $value }} obs-alloy pod(s) unavailable"
+        description: "The obs-alloy DaemonSet has had unavailable pods for >15m. Pod logs from those nodes are not shipped to Loki, and are lost if the pods go away first."

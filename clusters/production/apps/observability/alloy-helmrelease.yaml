@@ -118,6 +118,18 @@ spec:
             // containerd CRI format: <time> <stream> <P|F> <message>; joins partial lines.
             stage.cri {}
 
+            // konnectivity-agent logs every tunnelled request at info level ("received DATA",
+            // "write to remote", "Determined server count"): 286 MB/day, 54 % of all pod logs on
+            // 2026-12-14. Keep only its warnings and errors (klog lines starting with W or E).
+            stage.match {
+              selector = "{container=\"konnectivity-agent\"}"
+
+              stage.drop {
+                expression          = "^I\\d{4} "
+                drop_counter_reason = "konnectivity_info"
+              }
+            }
+
             stage.static_labels {
               values = {
                 cluster = "production",
