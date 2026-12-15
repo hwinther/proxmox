@@ -24,6 +24,9 @@ spec:
     # kube-state-metrics: the container's image, then pod → ReplicaSet → Deployment, pod →
     # StatefulSet/DaemonSet, or pod → Job → CronJob. CronJob pods only exist while a run's pods are
     # kept, hence the 2d lookback there. ghcr[.]io avoids a backslash escape in the regex.
+    # Each owner series on the right of a group_left is reduced to its join labels first: when
+    # kube-state-metrics restarts on a new pod IP, the same owner exists twice (instance differs)
+    # within the 2d window, and the join fails with "found duplicate series" (seen 2026-12-14).
     - record: wsh:own_image_container:info
       expr: |
         max by (namespace, workload, workload_kind, workload_container_name) (
@@ -31,9 +34,9 @@ spec:
             label_replace(
               max by (namespace, owner_name, container) (
                 kube_pod_container_info{image_spec=~"ghcr[.]io/(hwinther|wshno)/.+"}
-                * on (namespace, pod) group_left (owner_name) kube_pod_owner{owner_kind="ReplicaSet"}
+                * on (namespace, pod) group_left (owner_name) max by (namespace, pod, owner_name) (kube_pod_owner{owner_kind="ReplicaSet"})
               ), "replicaset", "$1", "owner_name", "(.+)")
-            * on (namespace, replicaset) group_left (owner_name) kube_replicaset_owner{owner_kind="Deployment"},
+            * on (namespace, replicaset) group_left (owner_name) max by (namespace, replicaset, owner_name) (kube_replicaset_owner{owner_kind="Deployment"}),
           "workload", "$1", "owner_name", "(.+)"), "workload_container_name", "$1", "container", "(.+)"),
           "workload_kind", "deployment", "", "")
         )
@@ -43,7 +46,7 @@ spec:
           label_replace(label_replace(label_replace(label_replace(
             max by (namespace, owner_name, owner_kind, container) (
               kube_pod_container_info{image_spec=~"ghcr[.]io/(hwinther|wshno)/.+"}
-              * on (namespace, pod) group_left (owner_name, owner_kind) kube_pod_owner{owner_kind=~"StatefulSet|DaemonSet"}
+              * on (namespace, pod) group_left (owner_name, owner_kind) max by (namespace, pod, owner_name, owner_kind) (kube_pod_owner{owner_kind=~"StatefulSet|DaemonSet"})
             ),
           "workload", "$1", "owner_name", "(.+)"), "workload_container_name", "$1", "container", "(.+)"),
           "workload_kind", "statefulset", "owner_kind", "StatefulSet"), "workload_kind", "daemonset", "owner_kind", "DaemonSet")
@@ -55,9 +58,9 @@ spec:
             label_replace(
               max by (namespace, owner_name, container) (
                 last_over_time(kube_pod_container_info{image_spec=~"ghcr[.]io/(hwinther|wshno)/.+"}[2d])
-                * on (namespace, pod) group_left (owner_name) last_over_time(kube_pod_owner{owner_kind="Job"}[2d])
+                * on (namespace, pod) group_left (owner_name) max by (namespace, pod, owner_name) (last_over_time(kube_pod_owner{owner_kind="Job"}[2d]))
               ), "job_name", "$1", "owner_name", "(.+)")
-            * on (namespace, job_name) group_left (owner_name) last_over_time(kube_job_owner{owner_kind="CronJob"}[2d]),
+            * on (namespace, job_name) group_left (owner_name) max by (namespace, job_name, owner_name) (last_over_time(kube_job_owner{owner_kind="CronJob"}[2d])),
           "workload", "$1", "owner_name", "(.+)"), "workload_container_name", "$1", "container", "(.+)"),
           "workload_kind", "cronjob", "", "")
         )
