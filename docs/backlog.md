@@ -163,7 +163,7 @@ When you finish or re-check an item, update it here in the same PR.
 - **State:** `searxng-production` serves `search.wsh.no` (Authelia two-factor) and `search.mgmt.wsh.no` (no login from 10.20.0.0/16, deny otherwise; Traefik rate limit 30/min per IP). JSON output is on for agents. Results from about 2,200 AI-content domains are removed by default (hostnames plugin, `config/noai-hosts.yml` from `scripts/searxng_noai_hosts.py`). Opt out: Preferences in the browser, `&disabled_plugins=hostnames` for agents. Engines are the image defaults; without keys, Google, Bing, Brave web, Qwant, Startpage and Mojeek are disabled or blocked from one residential IP.
 - **Do:**
   - After deploy, check `/stats` and the `searxng_engines_*` series for a week. Disable engines that keep failing.
-  - Open the keyed-engines PR: Brave Search API, with the dashboard's monthly limit at $0 and no auto-reload, so it stops when the $5 credit is gone; optionally Marginalia. The keys need the init container to template them from the Secret.
+  - Brave Search API (`braveapi`, shortcut `!bra`) runs when the Secret has `BRAVE_API_KEY`, with the dashboard's monthly limit at $0 and no auto-reload, so it stops when the $5 credit is gone. After the first month, check that the card was not charged and what `searxng_engines_result_count_total{engine_name="braveapi"}` contributed. Marginalia (free non-commercial key) can follow the same pattern.
   - Check whether Dependabot bumps the date-based image tag (`2026.12.16-8394d4f5b`); if not, bump by hand or move the image to Renovate.
 - **Done when:** agents use `search.mgmt.wsh.no`, and the engine statistics show which engines earn their place.
 
