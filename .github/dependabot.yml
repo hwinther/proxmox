@@ -168,6 +168,7 @@ updates:
   - "/clusters/production/apps/esp-poller-production"
   - "/clusters/production/apps/wyoming-production"
   - "/clusters/production/apps/searxng-production"
+  - "/clusters/production/apps/searxng-production/config"
   - "/clusters/production/apps/pbs-browser-production"
   - "/clusters/production/apps/devops-report"
   - "/clusters/production/apps/skylens-production"
