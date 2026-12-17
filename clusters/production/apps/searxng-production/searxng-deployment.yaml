@@ -32,18 +32,25 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-      # Renders /etc/searxng from the ConfigMap: settings.yml with the metrics password filled in,
-      # plus the blocklist it names. The image's own Python, so no second image.
+      # Renders /etc/searxng from the ConfigMap: settings.yml with each __NAME__ placeholder replaced
+      # by the env var NAME (from the Secret), plus the blocklist it names. The image's own Python,
+      # so no second image. A placeholder left in the output fails the pod instead of starting
+      # SearXNG with a literal placeholder as a password or key.
       - name: render-config
         image: docker.io/searxng/searxng:2026.12.16-8394d4f5b@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
         command:
         - /usr/local/searxng/.venv/bin/python
         - -c
         - |
-          import os, shutil
+          import os, re, shutil, sys
           src, dst = "/config", "/etc/searxng"
           settings = open(f"{src}/settings.yml").read()
-          settings = settings.replace("__OPEN_METRICS_PASSWORD__", os.environ["OPEN_METRICS_PASSWORD"])
+          for name in ("OPEN_METRICS_PASSWORD", "BRAVE_API_KEY"):
+              settings = settings.replace(f"__{name}__", os.environ.get(name, ""))
+          code = "\n".join(l for l in settings.splitlines() if not l.lstrip().startswith("#"))
+          left = re.findall(r"__[A-Z][A-Z_]*__", code)
+          if left:
+              sys.exit(f"placeholders without a value: {sorted(set(left))}")
           open(f"{dst}/settings.yml", "w").write(settings)
           shutil.copy(f"{src}/noai-hosts.yml", dst)
         env:
@@ -52,6 +59,13 @@ spec:
             secretKeyRef:
               name: searxng
               key: OPEN_METRICS_PASSWORD
+        # Optional: without it braveapi has no key and SearXNG leaves the engine out.
+        - name: BRAVE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: searxng
+              key: BRAVE_API_KEY
+              optional: true
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
