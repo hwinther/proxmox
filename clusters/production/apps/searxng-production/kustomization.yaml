@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# namespace: is required by the netpol-baseline component (its policies carry no namespace).
+namespace: searxng-production
+components:
+- ../../../../bases/netpol-baseline
+resources:
+- namespace.yaml
+- searxng-deployment.yaml
+- searxng-httproute.yaml
+- networkpolicies.yaml
+- cilium-cluster-nodes-to-http.yaml
+- searxng-podmonitor.yaml
+# Secret `searxng` is created by hand: searxng-secrets.md.
+configMapGenerator:
+# The name gets a content hash, so a settings or blocklist change rolls the Deployment.
+- name: searxng-config
+  files:
+  - config/settings.yml
+  - config/noai-hosts.yml

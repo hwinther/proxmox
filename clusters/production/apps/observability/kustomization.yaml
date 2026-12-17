@@ -76,6 +76,8 @@ resources:
 - prometheusrule-dns.yaml
 # Alloy pod-log shipping: dropped writes to Loki and unavailable DaemonSet pods.
 - prometheusrule-alloy.yaml
+# SearXNG down, and engines that fail most requests (searxng-production).
+- prometheusrule-searxng.yaml
 - minio-deployment.yaml
 - minio-buckets-job.yaml
 

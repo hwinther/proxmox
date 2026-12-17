@@ -1,0 +1,27 @@
+# Per-engine statistics from SearXNG's /metrics (general.open_metrics): response times, result and
+# request counts, and reliability (0-100, since the pod started). HTTP Basic auth: SearXNG checks
+# only the password. release=obs-kps so the obs-kps Prometheus picks it up; the netpol-baseline
+# component already admits the observability namespace. job="searxng-production/searxng".
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: searxng
+  namespace: searxng-production
+  labels:
+    release: obs-kps
+spec:
+  selector:
+    matchLabels:
+      app: searxng
+  podMetricsEndpoints:
+  - port: http
+    path: /metrics
+    interval: 60s
+    scrapeTimeout: 10s
+    basicAuth:
+      username:
+        name: searxng
+        key: METRICS_USERNAME
+      password:
+        name: searxng
+        key: OPEN_METRICS_PASSWORD

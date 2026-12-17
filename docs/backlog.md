@@ -158,6 +158,15 @@ When you finish or re-check an item, update it here in the same PR.
 - **State (2026-12-12):** dataset, folders and exports exist, with inheritable ACLs so files written over NFS stay readable; the seeding client has 56 torrents in `torrent/`; two sources are mirrored under `mirror/`; the lab PVE node and the CI runner mount it read-only. The inventory has run. See [`plans/software-archive.md`](plans/software-archive.md).
 - **Do:** the lab PVE node's local copies are links now (2026-12-12); the runner's lab containers bind the mounts that media links point into (wsh-pve #701), so its `iso/` copies can become links next (about 32 GiB). `incoming/` is sorted and the other PVE nodes' local ISOs are removed (2026-12-13). Write recipes for the DOS and Windows 95 games discs too (`scripts/build_iso.py`; the drivers disc has one), and boot the new drivers disc in DOS and Windows 9x before the old ISO is deleted.
 
+### 16b. SearXNG for people and agents (new 2026-12-17)
+
+- **State:** `searxng-production` serves `search.wsh.no` (Authelia two-factor) and `search.mgmt.wsh.no` (no login from 10.20.0.0/16, deny otherwise; Traefik rate limit 30/min per IP). JSON output is on for agents. Results from about 2,200 AI-content domains are removed by default (hostnames plugin, `config/noai-hosts.yml` from `scripts/searxng_noai_hosts.py`). Opt out: Preferences in the browser, `&disabled_plugins=hostnames` for agents. Engines are the image defaults; without keys, Google, Bing, Brave web, Qwant, Startpage and Mojeek are disabled or blocked from one residential IP.
+- **Do:**
+  - After deploy, check `/stats` and the `searxng_engines_*` series for a week. Disable engines that keep failing.
+  - Open the keyed-engines PR: Brave Search API, with the dashboard's monthly limit at $0 and no auto-reload, so it stops when the $5 credit is gone; optionally Marginalia. The keys need the init container to template them from the Secret.
+  - Check whether Dependabot bumps the date-based image tag (`2026.12.16-8394d4f5b`); if not, bump by hand or move the image to Renovate.
+- **Done when:** agents use `search.mgmt.wsh.no`, and the engine statistics show which engines earn their place.
+
 ## Monitoring
 
 ### 17. Unbound on OPNsense (guest-network resolver)

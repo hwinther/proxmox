@@ -1,0 +1,157 @@
+# SearXNG metasearch: search.wsh.no (Authelia) for people, search.mgmt.wsh.no (LAN only, no login)
+# for agents. Stateless: no PVC and no backup; the favicon and engine caches are emptyDirs.
+#
+# Image: docker.io/searxng/searxng is a rolling release (YYYY.M.D-<sha> tags) with no cosign
+# signature, SBOM or provenance (its release workflow pushes plain manifests), so it is pinned by
+# digest only. Bump tag and digest together.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: searxng
+  namespace: searxng-production
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: searxng
+  template:
+    metadata:
+      labels:
+        app: searxng
+        app.kubernetes.io/name: searxng
+    spec:
+      automountServiceAccountToken: false
+      # The image has no USER line and would run as root; its files belong to searxng (977:977). As
+      # non-root the entrypoint skips its root-only steps (chown, update-ca-certificates).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 977
+        runAsGroup: 977
+        fsGroup: 977
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      # Renders /etc/searxng from the ConfigMap: settings.yml with the metrics password filled in,
+      # plus the blocklist it names. The image's own Python, so no second image.
+      - name: render-config
+        image: docker.io/searxng/searxng:2026.12.16-8394d4f5b@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
+        command:
+        - /usr/local/searxng/.venv/bin/python
+        - -c
+        - |
+          import os, shutil
+          src, dst = "/config", "/etc/searxng"
+          settings = open(f"{src}/settings.yml").read()
+          settings = settings.replace("__OPEN_METRICS_PASSWORD__", os.environ["OPEN_METRICS_PASSWORD"])
+          open(f"{dst}/settings.yml", "w").write(settings)
+          shutil.copy(f"{src}/noai-hosts.yml", dst)
+        env:
+        - name: OPEN_METRICS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: searxng
+              key: OPEN_METRICS_PASSWORD
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        volumeMounts:
+        - name: config-src
+          mountPath: /config
+          readOnly: true
+        - name: config
+          mountPath: /etc/searxng
+      containers:
+      - name: searxng
+        image: docker.io/searxng/searxng:2026.12.16-8394d4f5b@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
+        env:
+        # The image binds to [::]; the cluster is IPv4-only.
+        - name: GRANIAN_HOST
+          value: 0.0.0.0
+        - name: SEARXNG_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: searxng
+              key: SEARXNG_SECRET
+        - name: TZ
+          value: Europe/Oslo
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 5
+          failureThreshold: 24
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 30
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 192Mi
+          limits:
+            cpu: "1"
+            memory: 512Mi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/searxng
+        - name: cache
+          mountPath: /var/cache/searxng
+        # The engine cache writes /tmp/sxng_cache_*.db.
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: config-src
+        configMap:
+          name: searxng-config
+      - name: config
+        emptyDir:
+          sizeLimit: 16Mi
+      - name: cache
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: searxng
+  namespace: searxng-production
+  labels:
+    app: searxng
+spec:
+  selector:
+    app: searxng
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP

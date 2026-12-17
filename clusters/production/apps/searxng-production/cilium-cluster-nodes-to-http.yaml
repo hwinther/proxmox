@@ -1,0 +1,19 @@
+# Traefik runs hostNetwork, so its traffic arrives from the host or remote-node entity, which the
+# standard NetworkPolicy in networkpolicies.yaml cannot match. Without this the routes return 504.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-cluster-nodes-to-searxng-http
+  namespace: searxng-production
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: searxng
+  ingress:
+  - fromEntities:
+    - host
+    - remote-node
+    toPorts:
+    - ports:
+      - port: "8080"
+        protocol: TCP

@@ -191,6 +191,18 @@ spec:
         # see home-assistant-production/home-assistant-httproute.yaml).
         - domain: node-red.wsh.no
           policy: two_factor
+        # SearXNG: search.wsh.no for people; search.mgmt.wsh.no for agents on the LAN, without a login.
+        # The network is the X-Forwarded-For client that Traefik passes on. Traefik trusts XFF only from
+        # 10.20.0.0/16 (traefik-helmrelease.yaml) and the public edge sets it to the internet client, so
+        # internet traffic never matches. The VPN ranges are outside 10.20.0.0/16 on purpose.
+        - domain: search.wsh.no
+          policy: two_factor
+        - domain: search.mgmt.wsh.no
+          policy: bypass
+          networks:
+          - 10.20.0.0/16
+        - domain: search.mgmt.wsh.no
+          policy: deny
         - domain: clutterstock.wsh.no
           policy: two_factor
         - domain: clutterstock.test.wsh.no
