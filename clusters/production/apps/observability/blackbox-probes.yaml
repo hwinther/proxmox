@@ -59,6 +59,8 @@ spec:
       - https://ddns.wsh.no
       - https://node-red.wsh.no
       - https://home-assistant.wsh.no
+      # Authelia redirect (302) for an anonymous GET.
+      - https://search.wsh.no
       labels:
         probe_origin: vps-external
 ---

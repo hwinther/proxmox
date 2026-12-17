@@ -1,0 +1,37 @@
+# SearXNG (searxng-production). Metrics come from its /metrics (general.open_metrics), scraped by the
+# `searxng` PodMonitor: job="searxng-production/searxng". The engine series are kept per process
+# since the pod started, so reliability is a running percentage, not a rate. release=obs-kps so
+# the operator ruleSelector picks it up.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: searxng
+  labels:
+    release: obs-kps
+spec:
+  groups:
+  - name: searxng
+    rules:
+    # /metrics unscrapeable: the pod is down, crash looping, or the metrics password in the Secret
+    # and in settings.yml differ (401).
+    - alert: SearXNGDown
+      expr: up{job="searxng-production/searxng"} == 0
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: "SearXNG is down or its metrics are unreadable"
+        description: "/metrics on {{ $labels.pod }} has been unscrapeable for 15m. Check the pod and its logs; a 401 means OPEN_METRICS_PASSWORD no longer matches."
+    # An engine that fails most of its requests: CAPTCHA, an IP block, a changed page or an exhausted
+    # API quota. SearXNG suspends it for a while and keeps answering from the others, so this is a
+    # note, not an outage. Needs some traffic first, as the percentage starts from the pod's start.
+    - alert: SearXNGEngineFailing
+      expr: |
+        searxng_engines_reliability_total{job="searxng-production/searxng"} < 50
+        and searxng_engines_request_count_total{job="searxng-production/searxng"} >= 20
+      for: 6h
+      labels:
+        severity: info
+      annotations:
+        summary: "SearXNG engine {{ $labels.engine_name }} fails most requests"
+        description: "Reliability of {{ $labels.engine_name }} has been {{ $value | humanize }} % since the pod started, after at least 20 requests. See https://search.wsh.no/stats and /stats/errors; disable or replace the engine in settings.yml if it stays broken."

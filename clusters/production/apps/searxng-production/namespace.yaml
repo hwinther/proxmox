@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: searxng-production
+  annotations:
+    # Hostnames HTTPRoutes here may claim (bases/traefik-gateway/httproute-hostnames-policy.yaml).
+    gateway.wsh.no/hostnames: search.wsh.no,search.mgmt.wsh.no
+  labels:
+    # May attach HTTPRoutes to the platform Gateway; Kyverno also puts the authelia-forwardauth
+    # Middleware here for ExtensionRef filters.
+    gateway.wsh.no/traefik: "true"
+    app.kubernetes.io/part-of: production

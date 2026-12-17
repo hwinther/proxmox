@@ -1,0 +1,85 @@
+# For people: search.wsh.no behind Authelia two-factor.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: searxng
+  namespace: searxng-production
+  annotations:
+    gethomepage.dev/href: "https://search.wsh.no/"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: "Apps"
+    gethomepage.dev/name: "SearXNG"
+    gethomepage.dev/siteMonitor: "https://search.wsh.no"
+    gethomepage.dev/icon: "searxng"
+    gethomepage.dev/description: "Metasearch, without AI-content sites by default"
+spec:
+  parentRefs:
+  - name: traefik
+    namespace: traefik
+    sectionName: web
+  hostnames:
+  - search.wsh.no
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: traefik.io
+        kind: Middleware
+        name: authelia-forwardauth
+    backendRefs:
+    - name: searxng
+      port: 8080
+---
+# For agents on the LAN: search.mgmt.wsh.no with no login. Authelia still runs and lets
+# 10.20.0.0/16 through without one (authelia-helmrelease.yaml access_control); anything else gets
+# two-factor or deny. The public edge sets X-Forwarded-For to the internet client and Traefik trusts
+# it only from 10.20.0.0/16, so traffic from the internet never counts as LAN.
+# Example: curl 'https://search.mgmt.wsh.no/search?q=flux+helmrelease&format=json'
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: searxng-agents
+  namespace: searxng-production
+spec:
+  parentRefs:
+  - name: traefik
+    namespace: traefik
+    sectionName: web
+  hostnames:
+  - search.mgmt.wsh.no
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ExtensionRef
+      extensionRef:
+        group: traefik.io
+        kind: Middleware
+        name: authelia-forwardauth
+    - type: ExtensionRef
+      extensionRef:
+        group: traefik.io
+        kind: Middleware
+        name: searxng-agents-ratelimit
+    backendRefs:
+    - name: searxng
+      port: 8080
+---
+# Keeps a looping agent from getting our IP CAPTCHA'd or banned by the upstream engines: each search
+# fans out to several of them. Per client IP; over the limit gets 429.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: searxng-agents-ratelimit
+  namespace: searxng-production
+spec:
+  rateLimit:
+    average: 30
+    period: 1m
+    burst: 10
