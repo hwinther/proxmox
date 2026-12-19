@@ -38,6 +38,7 @@ When you finish or re-check an item, update it here in the same PR.
   - Before the second freeze, prod01 had 1.85 GB MemAvailable and 300–800 major page faults/s, so it was already near thrashing. The trigger was a ~375 MB preview pod (skylens nightly) scheduled onto it.
   - Memory requests were 61 % and limits 180 %.
   - Loki and Alertmanager had been on prod01 since 2026-12-02. They now have a preferred affinity away from the controllers and from the 8 GiB controllers prod01 and prod02 (#1185, #1186 and the follow-up).
+- **State (2026-12-19):** memory requests on prod01 are 5122 of 5290 Mi allocatable (97 %), major page faults are ~290/s (peak ~400/s over three days) and MemAvailable is 1.6–2.0 GB. On 2026-12-15 between 12:31 and 13:33 UTC about 1.2 Gi of requests landed there: one instance each of the three CNPG clusters, the CNPG operator, piper and an Alloy pod. From the next night the home-assistant and node-red backups (256Mi requests, pinned to prod01 by podAffinity) stayed Pending, and four nightly runs of each were skipped before anyone looked. Their requests are now 128Mi, which fits in the 168 Mi that is free; one more pod on prod01 blocks them again.
 - **Do:**
   - check that obs-loki-0 and Alertmanager stay off prod01. The control-plane term alone sent them back to prod01: prod04 is at 99 % CPU requests, and prod05's PreferNoSchedule taint outscores a preferred affinity. A hostname term now avoids prod01 and prod02 (both 8 GiB; on prod02 the page faults went to ~145/s within minutes), so they go to prod03 (16 GiB).
   - watch `rate(node_vmstat_pgmajfault{instance=~"k0s-prod01.*"}[5m])`.
@@ -72,6 +73,12 @@ When you finish or re-check an item, update it here in the same PR.
 - **Found 2026-11-17:** the NAS-adjacent apps ran on prod01 then. **On 2026-12-02 they are back on prod05**, next to a few generic Deployments and Prometheus.
 - **Open decision (owner):** either bring the design back (move the generic Deployment pods off with `kubectl rollout restart`, then restart the NAS-adjacent apps so their preferred affinity returns them here; never move the RabbitMQ member by deleting it without checking the other two are healthy), or drop the colocation (remove the taint, the tolerations and the README section in private-apps).
 - **Done when:** prod05 stays under about 60 % CPU requests after a reboot-and-rebalance cycle.
+
+### 8a. A Pending backup pod blocks every later run (new 2026-12-19)
+
+- **State (2026-12-19):** the PVC backups are pinned to their app's node, use `concurrencyPolicy: Forbid` and have no `activeDeadlineSeconds`. A pod that cannot be scheduled keeps its Job active, so the CronJob skips every later run without failing anything. This happened for 12–14 hours on 2026-12-02 (item 8) and for more than three days from 2026-12-16 (item 5b). Not checked: whether any alert covers a backup CronJob whose last success is old.
+- **Do:** add an `activeDeadlineSeconds` to the backup Jobs (longer than the slowest real run), so a stuck Job fails and the next night starts a fresh pod. Add or confirm an alert on `time() - kube_cronjob_status_last_successful_time` for the `*-pbs-backup` CronJobs that are not suspended. Then move memory off prod01 (item 5b), which is the cause.
+- **Done when:** a backup pod that cannot be scheduled raises an alert within a day and does not block the following night.
 
 ### 9. Containers without a memory request
 

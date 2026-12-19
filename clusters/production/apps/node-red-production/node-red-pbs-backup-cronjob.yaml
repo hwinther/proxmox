@@ -76,10 +76,14 @@ spec:
               capabilities:
                 drop:
                 - ALL
+            # The request is what the scheduler needs to find free on the app's node (the
+            # podAffinity allows no other). At 256Mi the pod stayed Pending for days on a
+            # full 8 GiB node, and concurrencyPolicy Forbid then skipped every later run.
+            # The measured peak is about 90Mi.
             resources:
               requests:
                 cpu: 100m
-                memory: 256Mi
+                memory: 128Mi
               limits:
                 cpu: "1"
                 memory: 512Mi
