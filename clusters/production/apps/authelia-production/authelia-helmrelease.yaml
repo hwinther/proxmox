@@ -14,10 +14,16 @@ spec:
         kind: Deployment
   interval: 30m
   timeout: 15m
+  # The chart's values.schema.json points at https://charts.authelia.com/definitions.json with an
+  # external $ref. The Helm in helm-controller v1.7.3 (Flux v2.10.2) does not resolve those, so every
+  # install or upgrade fails on schema validation. Remove both flags when the chart ships a
+  # self-contained schema (docs/backlog.md item 2a).
   install:
+    disableSchemaValidation: true
     remediation:
       retries: 3
   upgrade:
+    disableSchemaValidation: true
     remediation:
       retries: 3
   chart:
