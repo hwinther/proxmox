@@ -22,6 +22,12 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** when the next Dependabot PR under `clusters/` or `bases/` opens, check its `review` run. If the token request fails, either skip the job for `dependabot[bot]` or accept that those PRs get no review.
 - **Done when:** one Dependabot run has shown whether OIDC works, and the workflow handles the answer.
 
+### 2a. Authelia chart: values schema validation is off (new 2026-12-19)
+
+- **State (2026-12-19):** the authelia HelmRelease failed every upgrade from 2026-12-17 18:56 UTC with `external schema $ref resolution is not supported: https://charts.authelia.com/definitions.json`. The chart was unchanged (0.11.23, the newest); the first values change after the Flux v2.10.2 upgrade (#1219) was the SearXNG access rules (#1242), which therefore never reached the running pod. `disableSchemaValidation: true` is now set for install and upgrade, so a typo in the values is no longer caught by the schema.
+- **Do:** on each authelia chart bump, check whether `values.schema.json` still has the external `$ref`. When it does not, remove both flags. Not checked: whether other charts in the clusters have an external `$ref` and will fail the same way on their next values change.
+- **Done when:** the flags are gone and an upgrade passes with validation on.
+
 ## Node and host placement
 
 ### 5. Controller freezes behind `KubeAggregatedAPIDown`
