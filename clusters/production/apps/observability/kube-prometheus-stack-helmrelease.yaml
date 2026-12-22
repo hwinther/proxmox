@@ -142,10 +142,28 @@ spec:
         type: pvc
         storageClassName: ceph-rbd
         size: 5Gi
+      # Same placement as Alertmanager and Loki: off the 8 GiB controllers. On 2026-12-22 Grafana (~600 MiB)
+      # was one of the two largest pods on k0s-prod01, which sat at 300-600 major page faults/s.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
       resources:
         requests:
           cpu: 50m
-          memory: 256Mi
+          # Real use: median ~600 MiB, peak ~900 MiB over 7 days (2026-12-22). 256Mi let the
+          # scheduler overpack a node.
+          memory: 640Mi
         # Bumped 512Mi -> 768Mi: the pod was OOMKilled (exit 137) hovering at ~507Mi of the
         # old 512Mi limit, causing intermittent Traefik 503 "no available server" while it
         # restarted. Geomap/heavier dashboards push it over. Recreate strategy (RWO PVC).

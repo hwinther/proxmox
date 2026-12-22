@@ -44,7 +44,8 @@ spec:
         resources:
           requests:
             cpu: 200m
-            memory: 512Mi
+            # Real use: median ~656 MiB, peak ~750 MiB over 7 days (2026-12-22).
+            memory: 768Mi
           limits:
             cpu: "2"
             memory: 2Gi

@@ -45,7 +45,13 @@ When you finish or re-check an item, update it here in the same PR.
   - Memory requests were 61 % and limits 180 %.
   - Loki and Alertmanager had been on prod01 since 2026-12-02. They now have a preferred affinity away from the controllers and from the 8 GiB controllers prod01 and prod02 (#1185, #1186 and the follow-up).
 - **State (2026-12-19):** memory requests on prod01 are 5122 of 5290 Mi allocatable (97 %), major page faults are ~290/s (peak ~400/s over three days) and MemAvailable is 1.6–2.0 GB. On 2026-12-15 between 12:31 and 13:33 UTC about 1.2 Gi of requests landed there: one instance each of the three CNPG clusters, the CNPG operator, piper and an Alloy pod. From the next night the home-assistant and node-red backups (256Mi requests, pinned to prod01 by podAffinity) stayed Pending, and four nightly runs of each were skipped before anyone looked. Their requests are now 128Mi, which fits in the 168 Mi that is free; one more pod on prod01 blocks them again.
+- **State (2026-12-22):** `NodeMemoryMajorPagesFaults` (>500/s for 15 min) fired on prod01 at 20:52 UTC, with no freeze (load 1.2, nothing blocked).
+  - The baseline went from ~100/s to ~290/s on 2026-12-17 at 19:30 UTC, when the redisinsight pods restarted onto prod01. Their memory did not change, so the node was already at the edge.
+  - It rose to ~620/s after the Dependabot batch at 20:06 UTC restarted Home Assistant, node-red and piper there.
+  - Pods cause only ~64 faults/s. The rest is host processes: apiserver RSS grew from 1.3 to 1.67 GiB in a week, and memory used outside pods (~2.7 GiB) is above the 2.5 GiB the controller profile reserves. The active file cache is ~0.5 GiB.
+  - The largest pods there were Home Assistant (~650 MiB, request 512Mi) and Grafana (~600 MiB, request 256Mi). Grafana now prefers to stay off prod01 and prod02 like Loki and Alertmanager, and both requests match real use (Grafana 640Mi, HA 768Mi).
 - **Do:**
+  - after Grafana moves, check that prod01 drops below 500 faults/s. If it stays above ~100/s, give prod01 and prod02 more RAM (the hosts have 12-17 GiB free; host-side, owner).
   - check that obs-loki-0 and Alertmanager stay off prod01. The control-plane term alone sent them back to prod01: prod04 is at 99 % CPU requests, and prod05's PreferNoSchedule taint outscores a preferred affinity. A hostname term now avoids prod01 and prod02 (both 8 GiB; on prod02 the page faults went to ~145/s within minutes), so they go to prod03 (16 GiB).
   - watch `rate(node_vmstat_pgmajfault{instance=~"k0s-prod01.*"}[5m])`.
   - if it stays above ~100/s, give the preview envs (and other memory-heavy Deployments) the same affinity, or raise the requests of the pods that run there to their real use.
