@@ -7,7 +7,7 @@ authors = [
 ]
 license = { file = "LICENSE" }
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 keywords = ["proxmox", "automation", "virtualization", "linux", "administration"]
 
@@ -17,7 +17,6 @@ classifiers = [
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -25,7 +24,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "dnspython==2.8.0"
+    "dnspython==2.9.2"
 ]
 
 [build-system]
@@ -54,7 +53,7 @@ namespaces = true
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 extend-exclude = [
     "bases",
     "clusters",
@@ -82,7 +81,7 @@ select = ["E", "F", "W"]
 quote-style = "preserve"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 # This codebase is ~60% typed; tighten these over time as annotations land.
 ignore_missing_imports = true
 allow_untyped_defs = true
