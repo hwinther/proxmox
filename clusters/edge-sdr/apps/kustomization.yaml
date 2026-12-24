@@ -17,6 +17,7 @@ resources:
 - ais-catcher-edge-sdr
 - adsb-edge-sdr
 - sdr-debug-edge-sdr
+- sdr-mcp-edge-sdr
 - fluent-bit-edge-sdr
 - node-exporter-edge-sdr
 - prometheus-agent-edge-sdr

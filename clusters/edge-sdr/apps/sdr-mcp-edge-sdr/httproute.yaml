@@ -1,0 +1,22 @@
+# No Authelia forward-auth: MCP clients cannot follow a login redirect. The server requires a bearer
+# token itself (README.md), on everything except /healthz.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sdr-mcp
+  namespace: sdr-mcp-edge-sdr
+spec:
+  parentRefs:
+  - name: traefik
+    namespace: traefik
+    sectionName: web
+  hostnames:
+  - sdr-mcp.mgmt-edge-sdr.wsh.no
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /mcp
+    backendRefs:
+    - name: sdr-mcp
+      port: 8080
