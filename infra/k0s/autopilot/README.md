@@ -88,7 +88,7 @@ version = 3
 [plugins."io.containerd.cri.v1.runtime"]
   device_ownership_from_security_context = true
 TOML
-grep -r device_ownership /run/k0s/   # must say true
+sudo /var/lib/k0s/bin/containerd --config /etc/k0s/containerd.toml config dump | grep device_ownership   # must say true
 # decoders reopen their dongle (readsb in adsb-edge-sdr, ais-catcher in ais-catcher-edge-sdr)
 kubectl -n adsb-edge-sdr delete pod -l app.kubernetes.io/name=readsb --field-selector spec.nodeName=<pi>
 kubectl -n ais-catcher-edge-sdr delete pod --field-selector spec.nodeName=<pi>

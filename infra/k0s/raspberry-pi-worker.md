@@ -321,7 +321,8 @@ version = 3
 [plugins."io.containerd.cri.v1.runtime"]
   device_ownership_from_security_context = true
 TOML
-grep -r device_ownership /run/k0s/   # must say true (k0s reloads containerd on its own)
+# Must say true (k0s reloads containerd on its own). 1.36 writes no generated config to /run/k0s.
+sudo /var/lib/k0s/bin/containerd --config /etc/k0s/containerd.toml config dump | grep device_ownership
 ```
 
 k0s 1.35 and older (containerd 1.7):
