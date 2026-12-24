@@ -57,6 +57,19 @@ When you finish or re-check an item, update it here in the same PR.
   - if it stays above ~100/s, give the preview envs (and other memory-heavy Deployments) the same affinity, or raise the requests of the pods that run there to their real use.
 - **Done when:** no node-exporter gap on a controller for a month.
 
+### 5c. Kyverno restarts when k0s-prod02 is saturated
+
+- **State (2026-12-24):** three of the four Kyverno controllers ran on prod02 (2 vCPU, 8 GiB, also a control-plane node).
+  - The background controller restarted 141 times in 19 days. The last one lost its leader lease because a renewal against the API server timed out. It also peaks at 340-470 MiB RSS in every run and was OOMKilled at least once at 512Mi.
+  - The admission controller restarted 9 times in about 18 days. The last one was killed by the liveness probe while it verified image signatures for several app rollouts at once.
+  - prod02 was at 94-99 % CPU around both. Of the last 23 background restarts, 11 had it at 97 % or more, so saturation does not explain all of them.
+  - All four controllers now prefer to stay off prod01 and prod02, the admission liveness probe is more patient, and both memory limits are higher.
+- **Do:**
+  - check that the pods landed off prod01 and prod02, and compare the restart rate after a week (it was 3-12 per day for the background controller).
+  - if the admission controller still restarts, run two replicas. It uses hostNetwork, so they need separate nodes.
+  - merge app bumps a few at a time until this is confirmed.
+- **Done when:** no Kyverno controller restarts for a week.
+
 ### 6. Nightly IO alert on the backup host
 
 - **State:** the PSI-based `NodeDiskIOSaturation` fires on pbs-ks every night from about 23:20 UTC for 15–120 minutes. It is a real stall on the two slow datastore disks, most likely PBS garbage collection or verify. The job is not confirmed.

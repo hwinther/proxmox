@@ -50,8 +50,29 @@ spec:
       # --with-source` in sync with the rest of the repo so this flag is actually on the admission pod.
       forceFailurePolicyIgnore:
         enabled: true
+    # All four controllers prefer to stay off the 8 GiB controllers prod01 and prod02: when prod02 (2 vCPU)
+    # is saturated they lose their leader lease or fail the liveness probe and restart (backlog item 5c).
+    # Preferred, so they still schedule if nothing else fits. Same terms as Loki, Alertmanager and Kubescape.
     admissionController:
       replicas: 1
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
+      # Verifying many image signatures at once took it to ~345 MiB of the default 384Mi.
+      container:
+        resources:
+          limits:
+            memory: 512Mi
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       webhookServer:
@@ -78,8 +99,9 @@ spec:
           scheme: HTTPS
         initialDelaySeconds: 15
         periodSeconds: 30
-        timeoutSeconds: 5
-        failureThreshold: 2
+        # Chart default is 5 s x 2, which killed it while it was busy verifying signatures during a rollout.
+        timeoutSeconds: 10
+        failureThreshold: 4
         successThreshold: 1
       readinessProbe:
         httpGet:
@@ -93,14 +115,41 @@ spec:
         successThreshold: 1
     backgroundController:
       replicas: 1
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
       resources:
         requests:
           cpu: 100m
           memory: 256Mi
+        # Peaks at 340-470 MiB RSS in every run and was OOMKilled at 512Mi.
         limits:
-          memory: 512Mi
+          memory: 768Mi
     # Resource report controller lists cluster-scoped types; default chart RBAC omits some APIs (log spam + informer retries).
     reportsController:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
       rbac:
         clusterRole:
           extraResources:
@@ -123,3 +172,17 @@ spec:
         limits:
           cpu: 500m
           memory: 512Mi
+    cleanupController:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
