@@ -2,6 +2,7 @@
 # USB serial (both are Realtek 0bda:2838, so vendor/product alone cannot tell them apart):
 #   sdr.wsh.no/rtlsdr-ais   serial 00000162 (AIS antenna)  -> ais-catcher
 #   sdr.wsh.no/rtlsdr-adsb  serial 00001090 (1090 antenna) -> readsb
+#   sdr.wsh.no/rtlsdr-explore  serial 00000433 (radio-pi02) -> sdr-mcp
 # A pod that requests one gets only that /dev/bus/usb/BBB/DDD node. To run as non-root it also needs
 # containerd's device_ownership_from_security_context (see infra/k0s/raspberry-pi-worker.md), since
 # the host nodes are root:root 0664.
@@ -63,6 +64,14 @@ spec:
                 - vendor: "0bda"
                   product: "2838"
                   serial: "00001090"
+        - --device
+        - |
+          name: rtlsdr-explore
+          groups:
+            - usb:
+                - vendor: "0bda"
+                  product: "2838"
+                  serial: "00000433"
         ports:
         - name: http
           containerPort: 8080

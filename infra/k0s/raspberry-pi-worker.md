@@ -207,6 +207,7 @@ kubectl taint nodes <pi-hostname> node-type=edge-sdr:NoSchedule
 ```bash
 kubectl label node <pi-hostname> edge-sdr/adsb-antenna=true --overwrite
 kubectl label node <pi-hostname> edge-sdr/ais-antenna=true --overwrite
+kubectl label node <pi-hostname> edge-sdr/explore-antenna=true --overwrite   # sdr-mcp
 ```
 
 Use only the label(s) that match physical hardware on that node (both are fine on one Pi if it runs both systems).

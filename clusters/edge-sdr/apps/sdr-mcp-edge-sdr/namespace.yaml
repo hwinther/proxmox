@@ -1,0 +1,12 @@
+# Namespace **sdr-mcp-edge-sdr**: MCP server for exploring the radio bands (see README.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sdr-mcp-edge-sdr
+  annotations:
+    # Hostnames HTTPRoutes here may claim (bases/traefik-gateway/httproute-hostnames-policy.yaml).
+    gateway.wsh.no/hostnames: sdr-mcp.mgmt-edge-sdr.wsh.no
+  labels:
+    # May attach HTTPRoutes to the platform Gateway (bases/traefik-gateway/gateway.yaml).
+    gateway.wsh.no/traefik: "true"
+    app.kubernetes.io/part-of: sdr-mcp-edge-sdr
