@@ -70,12 +70,17 @@ When you finish or re-check an item, update it here in the same PR.
   - prod02 was at 94-99 % CPU around both. Of the last 23 background restarts, 11 had it at 97 % or more, so saturation does not explain all of them.
   - All four controllers now prefer to stay off prod01 and prod02, the admission liveness probe is more patient, and both memory limits are higher.
 - **State (2026-12-25, 35 hours after the change):** admission restarted once, background and cleanup three times each, reports never. All exits were clean (exit 0).
-  - 2026-12-24 21:02 UTC: admission, background and cleanup together, while prod03 was busy (CPU up to 76 %, load 17.6). Cause not found.
+  - 2026-12-24 21:02 UTC: admission, background and cleanup together, while prod03 was busy (CPU up to 76 %, load 17.6).
   - 2026-12-25 01:00 UTC: background and cleanup, as prod01 froze (item 5b).
-  - 2026-12-25 14:47 UTC: background and cleanup, with no node above ~50 % CPU in the 5-minute averages. Cause not found.
+  - 2026-12-25 14:47 UTC: background and cleanup, with no node above ~50 % CPU in the 5-minute averages. The cilium-operator, a ceph-csi provisioner and kube-state-metrics restarted in the same quarter of an hour.
   - The background controller peaked at 569 MiB, above the old 512Mi limit. Cleanup still runs on prod02.
+- **Cause of the joint restarts (2026-12-26):** etcd answered too slowly, so the controllers could not renew their leader lease and exited on purpose (`etcdserver: request timed out`, then `Failed to renew lease`).
+  - Most likely trigger: two game servers on prod03 verified 2.2 GB of files each, at the same moment, every 15 minutes. Both the 21:02 and the 14:47 stop came 1-2 minutes after such a check, with the prod03 system disk 95-97 % busy.
+  - Over a week, 9 of 27 minutes with terminated API requests on prod03 fell in that one minute of the quarter (about 2 expected by chance).
+  - It does not explain most earlier restarts: 16 of 97 in 14 days fell in that minute, against 6-7 by chance.
 - **Do:**
-  - find out why the controllers stop together: read the first lines of the shutdown (lost leader lease or API timeout) and compare with the API servers at that time.
+  - after the update checks are spread out (private repo, 2026-12-26), check that API server terminations on prod03 no longer cluster in one minute of the quarter: `increase(apiserver_request_terminations_total{instance="10.20.13.13:6443"}[1m])`.
+  - if etcd still times out, keep disk-heavy pods off the controllers or give etcd on prod03 its own disk. The CI runner VM is on the same host; whether it contributes is not checked.
   - compare the restart rate after a week (it was 3-12 per day for the background controller).
   - if the admission controller still restarts, run two replicas. It uses hostNetwork, so they need separate nodes.
   - merge app bumps a few at a time until this is confirmed.
