@@ -103,6 +103,7 @@ spec:
         'ghcr.io/hwinther/clutterstock/': 'https://github.com/hwinther/ClutterStock',
         'ghcr.io/hwinther/skylens/': 'https://github.com/hwinther/skylens',
         'ghcr.io/hwinther/pbs-browser/': 'https://github.com/hwinther/pbs-browser',
+        'ghcr.io/hwinther/lanot/': 'https://github.com/hwinther/lanot',
         'ghcr.io/hwinther/test/': 'https://github.com/hwinther/test',
         'ghcr.io/hwinther/proxmox/': 'https://github.com/hwinther/proxmox'
       }

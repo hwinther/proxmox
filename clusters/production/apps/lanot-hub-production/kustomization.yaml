@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# namespace: is required by the netpol-baseline component (its policies carry no namespace).
+namespace: lanot-hub-production
+components:
+- ../../../../bases/netpol-baseline
+- ../../../../bases/flux-tenant
+resources:
+- namespace.yaml
+- flux-tenant-pvc-rbac.yaml
+- lanot-hub-manifests.yaml
+- networkpolicies.yaml
+- cilium-cluster-nodes-to-http.yaml
+patches:
+# The baseline admits everything in observability-production on any port. The hub has no login and no
+# metrics, so that would only be a way around Authelia.
+- patch: |
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: allow-prometheus-scrape

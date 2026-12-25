@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lanot-hub
+  namespace: lanot-hub-production
+spec:
+  podSelector:
+    matchLabels:
+      app: lanot-hub
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  # Traefik (host-network) is the only allowed source: the hub has no login of its own, so anything
+  # else that reaches it gets past Authelia. The effective allow under Cilium comes from
+  # cilium-cluster-nodes-to-http.yaml; this k8s rule is kept for parity/portability.
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+    ports:
+    - port: 8080
+      protocol: TCP
+  egress:
+  # DNS comes from the netpol-baseline component.
+  # The devices: HTTP (8080) and discovery (UDP 9195). Their addresses are private and this repo is
+  # public, so this allows the RFC 1918 ranges on those ports only. In Cilium an ipBlock does not
+  # match pods or cluster nodes.
+  - to:
+    - ipBlock:
+        cidr: 10.0.0.0/8
+    - ipBlock:
+        cidr: 172.16.0.0/12
+    - ipBlock:
+        cidr: 192.168.0.0/16
+    ports:
+    - port: 8080
+      protocol: TCP
+    - port: 9195
+      protocol: UDP
