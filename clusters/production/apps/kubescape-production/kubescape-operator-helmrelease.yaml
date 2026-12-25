@@ -102,6 +102,12 @@ spec:
     # alert (observability). Workload metrics add one series per workload container.
     prometheusExporter:
       enableWorkloadMetrics: true
+      # The chart's 50m CPU limit throttled ~40 % of CFS periods (CPUThrottlingHigh firing 145 of 168 hours
+      # in the week to 2026-12-23), although average use is 3-6m: each scrape renders one series per workload
+      # container in a short burst. Only the limit changes; Helm merges the chart's requests and memory limit.
+      resources:
+        limits:
+          cpu: 200m
     # k0s: node-agent /readyz was HTTP 500 with privileged: false (eBPF/debugfs); required for runtime/network features.
     nodeAgent:
       privileged: true
