@@ -50,8 +50,13 @@ When you finish or re-check an item, update it here in the same PR.
   - It rose to ~620/s after the Dependabot batch at 20:06 UTC restarted Home Assistant, node-red and piper there.
   - Pods cause only ~64 faults/s. The rest is host processes: apiserver RSS grew from 1.3 to 1.67 GiB in a week, and memory used outside pods (~2.7 GiB) is above the 2.5 GiB the controller profile reserves. The active file cache is ~0.5 GiB.
   - The largest pods there were Home Assistant (~650 MiB, request 512Mi) and Grafana (~600 MiB, request 256Mi). Grafana now prefers to stay off prod01 and prod02 like Loki and Alertmanager, and both requests match real use (Grafana 640Mi, HA 768Mi).
+- **State (2026-12-25):** prod01 froze again for ~14 minutes, 01:00-01:14 UTC, with Grafana and Home Assistant already moved away.
+  - Same signature: load 160-185, 150-180 blocked processes, node-exporter gaps, almost no IO or memory pressure on the Proxmox host, no reboot.
+  - Before it, prod01 had ~1.6 GiB MemAvailable and 560-920 major page faults/s. About 30 pods restarted. Afterwards it has 2.7-2.9 GiB available and few faults, so moving pods only buys days.
 - **Do:**
-  - after Grafana moves, check that prod01 drops below 500 faults/s. If it stays above ~100/s, give prod01 and prod02 more RAM (the hosts have 12-17 GiB free; host-side, owner).
+  - raise prod01 from 8 to 12 GiB (host-side, owner): drain it, shut the VM down, set the memory, start it, uncordon. The host has had ~12 GiB free since 2026-12-14, so ~8 GiB is left. It has no swap, and its two 31 GiB desktop VMs cannot run at the same time as each other, before or after this change.
+  - afterwards allocatable grows by 4 GiB too, so check that new pods do not fill it. If they do, raise the `controller` profile reservation (2.5 GiB; ~2.7 GiB was used outside pods on 2026-12-22).
+  - consider the same for prod02 (~2 GiB available; its host has ~19 GiB free).
   - check that obs-loki-0 and Alertmanager stay off prod01. The control-plane term alone sent them back to prod01: prod04 is at 99 % CPU requests, and prod05's PreferNoSchedule taint outscores a preferred affinity. A hostname term now avoids prod01 and prod02 (both 8 GiB; on prod02 the page faults went to ~145/s within minutes), so they go to prod03 (16 GiB).
   - watch `rate(node_vmstat_pgmajfault{instance=~"k0s-prod01.*"}[5m])`.
   - if it stays above ~100/s, give the preview envs (and other memory-heavy Deployments) the same affinity, or raise the requests of the pods that run there to their real use.
@@ -64,8 +69,14 @@ When you finish or re-check an item, update it here in the same PR.
   - The admission controller restarted 9 times in about 18 days. The last one was killed by the liveness probe while it verified image signatures for several app rollouts at once.
   - prod02 was at 94-99 % CPU around both. Of the last 23 background restarts, 11 had it at 97 % or more, so saturation does not explain all of them.
   - All four controllers now prefer to stay off prod01 and prod02, the admission liveness probe is more patient, and both memory limits are higher.
+- **State (2026-12-25, 35 hours after the change):** admission restarted once, background and cleanup three times each, reports never. All exits were clean (exit 0).
+  - 2026-12-24 21:02 UTC: admission, background and cleanup together, while prod03 was busy (CPU up to 76 %, load 17.6). Cause not found.
+  - 2026-12-25 01:00 UTC: background and cleanup, as prod01 froze (item 5b).
+  - 2026-12-25 14:47 UTC: background and cleanup, with no node above ~50 % CPU in the 5-minute averages. Cause not found.
+  - The background controller peaked at 569 MiB, above the old 512Mi limit. Cleanup still runs on prod02.
 - **Do:**
-  - check that the pods landed off prod01 and prod02, and compare the restart rate after a week (it was 3-12 per day for the background controller).
+  - find out why the controllers stop together: read the first lines of the shutdown (lost leader lease or API timeout) and compare with the API servers at that time.
+  - compare the restart rate after a week (it was 3-12 per day for the background controller).
   - if the admission controller still restarts, run two replicas. It uses hostNetwork, so they need separate nodes.
   - merge app bumps a few at a time until this is confirmed.
 - **Done when:** no Kyverno controller restarts for a week.
