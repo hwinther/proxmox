@@ -193,7 +193,7 @@ When you finish or re-check an item, update it here in the same PR.
   - Copy into the archive what only the hosts have: the runner's `iso/other-os/` (104 files, 11.37 GiB) and `sunos_4.1.4_install.iso`; the lab PVE node's retail discs, NetBSD 9.3 and Alpine 3.19. Then run `links` again for both.
   - Write recipes for the DOS and Windows 95 games discs (`scripts/build_iso.py`; the drivers disc has one).
   - Boot the recipe-built drivers disc (`drivers/dos/dos_drivers.iso`) in DOS and Windows 9x, then replace the runner's and the lab node's old `dos_drivers.iso` with it (a link under the same name, so VM configs keep working).
-  - wsh-pve: `sparc-lab-lemu.yml` binds `$ISO_DIR` but passes only `$DISKS_DIR` to `media_mounts.py`, so ISO links dangle in its containers unless a disk link pulls in the same mount; `e2e/sparc/toolchain/guest*.sh` bind `/mnt/os/iso` without it too.
+  - wsh-pve: `e2e/sparc/toolchain/guest*.sh` bind `/mnt/os/iso` without the archive mount (low risk: they boot a disc from `$G`). `sparc-lab-lemu.yml` passes `$ISO_DIR` to `media_mounts.py` since wsh-pve #862.
 - **Done when:** each consumer reads only links into the archive for media the archive has, and the owner has decided on every step 6 candidate.
 
 ### 16b. SearXNG for people and agents (new 2026-12-17)
