@@ -1,6 +1,6 @@
 # Plan: one software archive on the NAS
 
-**State on 2026-12-12:** the dataset, its folders and both NFS exports exist, and the CI runner and the lab PVE node mount it read-only. `torrent/` holds 56 seeded torrents, `mirror/` two sources copied in as published. The inventory (step 3) has run; links (step 5) are next.
+**State on 2026-12-25:** the dataset, its folders and both NFS exports exist, and the CI runner and the lab PVE node mount it read-only. `torrent/` holds the seeded torrents, `mirror/` the sources copied in as published. Step 5 is done for its three consumers (the lab PVE node's local ISO storage, its new `mirror` storage, the runner's `iso/`); step 6 waits for the owner.
 
 ## Problem
 
@@ -51,7 +51,22 @@ Software/
 4. **Owner review** of the report, then copy the originals in over SMB, folder by folder.
 5. **Link trees:** switch the lab tooling and the PVE ISO storage to links into `/mnt/software`, one consumer at a time, and check that each still finds its files. `software_inventory.py links` writes the script for one place: each copy the archive already has is replaced, under the same name, by a symlink to the archive's copy, after both files are hashed again. VM configs and the lab tooling keep their paths. A link never points into `incoming/`, which is only staging. On the runner, every lab container that reads the local data must also mount `/mnt/software` at the same path first, or the links dangle inside it.
    - First run (2026-12-12 report): the lab PVE node's local ISO storage, 31 files, about 40 GiB. The NAS's Proxmox share is on the same pool and other nodes don't mount the archive, so its copies (about 11 GiB) are deleted rather than linked. Its modern installers are not archive material and stay there.
+   - **Lab PVE node, local ISO storage (2026-12-25):** 3 more files linked (Solaris 2.4, 2.5.1 and 7 SPARC, 1.39 GiB), so 42 of its 75 ISOs are links. The other 33 regular files (7.86 GiB) have no identical copy in the archive: lab-built discs (3dfx tools and drivers, games, Tidal Lock sources, the Muntin seed, ReactOS), Alpine 3.19, NetBSD 9.3 sparc/sparc64, the old `dos_drivers.iso`, `win95_games.iso`, three Flight Unlimited 3 discs, StarCraft, SimCity, `704-6083-10.iso`, VMware and vmdisp9x driver discs. Every `local:iso/...` in the node's VM configs resolves, except one that was already missing before this run (a Windows 2000 Advanced Server SP1 ISO; the archive has it under `torrent/`).
+   - **Lab PVE node, `mirror` storage (2026-12-25):** a `dir` storage as in wsh-pve's mirror reference, limited to that node, because its links are absolute paths into `/mnt/software`:
+     ```
+     dir: mirror
+     	path /srv/mirror
+     	content floppy,iso
+     	nodes <lab node>
+     ```
+     `wsh-lab mirror sync` of `os/`, `apps/` and `drivers/` (one run each, no `--prune`, since `--prune` would remove the other trees' links) made 33 links (20, 2 and 11; 26 ISOs and 7 floppies), named by their folders (`mirror:iso/sun__solaris__2.6__solaris_2.6_598_sparc.iso`). The three trees give no name clashes. `wsh-lab media sol26-ss5 --storage mirror` finds the Solaris 2.6 CD there by size and sha256. `wsh-lab mirror sync` has no prefix option, so a later clash between the trees would need `link --as` or a description file. `torrent/` and `mirror/` are not synced: their media are reached through `os/` once sorted there.
+   - **Runner, `iso/` (2026-12-25):** `software_inventory.py scan` (root `lab=/mnt/os` with every folder but `iso/` excluded, reusing the 2026-12-12 hashes) and `links` planned 119 files, 37.58 GiB; all 119 were linked after both hashes matched, none skipped, and `iso/` went from 53 GB of regular files to 16 GB. The 114 files without an archive copy (15.19 GiB) are listed below under step 6. `disks/` is untouched. The `sparc-lab` workflow binds the mount that ISO, disk, floppy, bench and PROM links point into (wsh-pve #701), so its containers see the links; a hand-run lab container with the same `media_mounts.py` mounts booted the Solaris 2.6 CD through its link to the installer's first question (`solaris-boot-cd.py`, passed in 62 s); without the `/mnt/software` mount the link dangles in the container. `sparc-lab-lemu.yml` gave only `disks/` to `media_mounts.py`, so its ISO links dangled, fixed in wsh-pve #862; `e2e/sparc/toolchain/guest*.sh` bind `iso/` without it too.
 6. **Clean-up:** only after step 5 works, and with the owner's yes for each place: remove the old local copies.
+   Candidates on 2026-12-25 (nothing deleted yet):
+   - **Runner, unpacked images next to their packed archive copy** (8 files, 2.90 GiB; each decompressed archive copy has the same sha256): Solaris 2.1, 2.2, 2.3, 2.5, 2.5.1 and 7 Server SPARC under `iso/sun_solaris/`, SunOS 4.1.2 and 4.1.3U1B under `iso/sunos_202004/`. The lab's install targets use six of them by file name, so they either get a lasting unpacked copy under `os/` (and become links) or wait until the lab unpacks on demand.
+   - **The old `dos_drivers.iso`** (582 MiB) on the runner and the lab PVE node, once the recipe-built disc in `drivers/dos/` has booted in DOS and Windows 9x and replaces it.
+   - **Lab PVE node:** superseded lab builds (`qemu-3dfx-drivers-b94d988.iso`, `wsh-3dfx-tools-b94d988.iso`, `tidal-lock-src.iso` to `-3.iso`; about 4 MiB together) if no VM uses them.
+   - **Not in the archive yet, to copy in before anything else happens to them:** on the runner the media under `iso/other-os/` (104 files, 11.37 GiB: NetBSD 9.3 and 11.1, Debian 2.1 to 13 sparc, OpenBSD 5.8, 5.9 and 8.0, FreeBSD 12.4 sparc64, Red Hat 4.x/5.2 trees, Ubuntu 9.04 sparc, Tribblix, Plan 9 2e, ReactOS 0.4.16, Alpine), `sunos_4.1.4_install.iso` and the old `dos_drivers.iso`; on the lab PVE node the retail discs (Flight Unlimited 3, StarCraft, `win95_games.iso`), NetBSD 9.3 and Alpine 3.19.
 
 ## Not in scope
 

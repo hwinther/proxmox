@@ -187,8 +187,14 @@ When you finish or re-check an item, update it here in the same PR.
 
 ### 16a. One software archive on the NAS
 
-- **State (2026-12-12):** dataset, folders and exports exist, with inheritable ACLs so files written over NFS stay readable; the seeding client has 56 torrents in `torrent/`; two sources are mirrored under `mirror/`; the lab PVE node and the CI runner mount it read-only. The inventory has run. See [`plans/software-archive.md`](plans/software-archive.md).
-- **Do:** the lab PVE node's local copies are links now (2026-12-12); the runner's lab containers bind the mounts that media links point into (wsh-pve #701), so its `iso/` copies can become links next (about 32 GiB). `incoming/` is sorted and the other PVE nodes' local ISOs are removed (2026-12-13). Write recipes for the DOS and Windows 95 games discs too (`scripts/build_iso.py`; the drivers disc has one), and boot the new drivers disc in DOS and Windows 9x before the old ISO is deleted.
+- **State (2026-12-25):** dataset, folders and exports exist, with inheritable ACLs so files written over NFS stay readable; the seeding client keeps its torrents in `torrent/`; sources are mirrored under `mirror/`; `incoming/` is sorted; the lab PVE node and the CI runner mount it read-only. Step 5 (link trees) is done for its three consumers: the lab PVE node's local ISOs (42 of 75 are links), a new `mirror` PVE storage on that node (33 links from `os/`, `apps/` and `drivers/`, via `wsh-lab mirror sync`), and the runner's `iso/` (119 files, 37.58 GiB, linked; a lab container booted the Solaris 2.6 CD through its link). See [`plans/software-archive.md`](plans/software-archive.md), steps 5 and 6.
+- **Do:**
+  - Step 6, with the owner's yes for each place: the candidates and sizes are in the plan (unpacked Solaris/SunOS images on the runner, 2.90 GiB; the old `dos_drivers.iso` on both hosts; a few superseded lab builds).
+  - Copy into the archive what only the hosts have: the runner's `iso/other-os/` (104 files, 11.37 GiB) and `sunos_4.1.4_install.iso`; the lab PVE node's retail discs, NetBSD 9.3 and Alpine 3.19. Then run `links` again for both.
+  - Write recipes for the DOS and Windows 95 games discs (`scripts/build_iso.py`; the drivers disc has one).
+  - Boot the recipe-built drivers disc (`drivers/dos/dos_drivers.iso`) in DOS and Windows 9x, then replace the runner's and the lab node's old `dos_drivers.iso` with it (a link under the same name, so VM configs keep working).
+  - wsh-pve: `e2e/sparc/toolchain/guest*.sh` bind `/mnt/os/iso` without the archive mount (low risk: they boot a disc from `$G`). `sparc-lab-lemu.yml` passes `$ISO_DIR` to `media_mounts.py` since wsh-pve #862.
+- **Done when:** each consumer reads only links into the archive for media the archive has, and the owner has decided on every step 6 candidate.
 
 ### 16b. SearXNG for people and agents (new 2026-12-17)
 
