@@ -1,0 +1,43 @@
+# lanot-hub's Deployment, Service, PVC and HTTPRoute come from the lanot repo as a rendered,
+# cosign-signed OCI artifact, built by its release workflow from src/hub/deploy/ (the contract is
+# the README.md there). This directory keeps what the cluster owns: the namespace, netpols and the
+# out-of-band Secret (lanot-hub-secrets.md). The tag below is the promotion gate.
+#
+# The PVC (lanot-hub-state, 1Gi) gets the default StorageClass and has no PBS backup: it only holds
+# which discovered devices are approved, and they can be approved again.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: lanot-hub
+spec:
+  interval: 10m
+  url: oci://ghcr.io/hwinther/lanot/manifests
+  ref:
+    tag: 0.1.0
+  # Only artifacts signed by the lanot container workflow at a hub-v* tag are applied. Plain v* tags
+  # in that repo are firmware releases.
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+    - issuer: ^https://token\.actions\.githubusercontent\.com$
+      subject: ^https://github\.com/hwinther/lanot/\.github/workflows/container\.yml@refs/tags/hub-v[0-9]+\.[0-9]+\.[0-9]+$
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: lanot-hub
+spec:
+  interval: 10m
+  retryInterval: 2m
+  sourceRef:
+    kind: OCIRepository
+    name: lanot-hub
+  path: ./
+  prune: true
+  wait: true
+  timeout: 5m
+  targetNamespace: lanot-hub-production
+  serviceAccountName: flux-tenant
+  postBuild:
+    substitute:
+      APP_HOST: iot.mgmt.wsh.no

@@ -41,6 +41,8 @@ resources:
 # SearXNG metasearch: search.wsh.no (Authelia) and search.mgmt.wsh.no (LAN agents, no login).
 - searxng-production
 - pbs-browser-production
+# Web UI for the lanot IoT devices (signed OCI artifact), behind Authelia (group lanot-hub-users).
+- lanot-hub-production
 # Daily repository report from wshno/devops (signed OCI artifact, served behind Authelia).
 - devops-report
 - skylens-production

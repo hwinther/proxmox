@@ -255,6 +255,13 @@ spec:
           subject: "group:pbs-browser-users"
         - domain_regex: '^pbs-browser-[0-9]+\.preview\.wsh\.no$'
           policy: deny
+        # lanot-hub controls physical devices and has no login of its own. The deny rule is required for
+        # the same reason as for pbs-browser above.
+        - domain: iot.mgmt.wsh.no
+          policy: two_factor
+          subject: "group:lanot-hub-users"
+        - domain: iot.mgmt.wsh.no
+          policy: deny
         # skylens previews (apps/previews/skylens) stay on the default two_factor. /healthz is the
         # nightly preview workflow's readiness wait; it's anonymous in the app and public on
         # skylens.wsh.no, and previews only serve replayed fixtures.
