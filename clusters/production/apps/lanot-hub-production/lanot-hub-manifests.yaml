@@ -13,7 +13,7 @@ spec:
   interval: 10m
   url: oci://ghcr.io/hwinther/lanot/manifests
   ref:
-    tag: 0.1.0
+    tag: 0.1.1
   # Only artifacts signed by the lanot container workflow at a hub-v* tag are applied. Plain v* tags
   # in that repo are firmware releases.
   verify:
