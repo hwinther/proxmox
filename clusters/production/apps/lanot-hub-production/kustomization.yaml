@@ -11,6 +11,7 @@ resources:
 - lanot-hub-manifests.yaml
 - networkpolicies.yaml
 - cilium-cluster-nodes-to-http.yaml
+- firmware-loadbalancer.yaml
 patches:
 # The baseline admits everything in observability-production on any port. The hub has no login and no
 # metrics, so that would only be a way around Authelia.

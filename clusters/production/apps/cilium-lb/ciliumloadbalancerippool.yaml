@@ -1,4 +1,4 @@
-# Assignable LoadBalancer VIP range. Single address for now (MQTT broker).
+# Assignable LoadBalancer VIP range. .100 is the MQTT broker, .101 lanot-hub firmware.
 # Must be in the node L2 (10.20.13.0/24) for L2 announcement ARP to work,
 # and outside the DHCP range / otherwise unused.
 apiVersion: cilium.io/v2
@@ -8,4 +8,4 @@ metadata:
 spec:
   blocks:
   - start: "10.20.13.100"
-    stop: "10.20.13.100"
+    stop: "10.20.13.101"
