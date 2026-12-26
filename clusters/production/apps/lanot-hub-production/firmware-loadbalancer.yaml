@@ -1,0 +1,25 @@
+# Plain HTTP for ESP8266 devices: they have no TLS and do not follow redirects, and the gateway sends
+# HTTP on to HTTPS. This goes past the gateway, to the port that only serves firmware images. Devices
+# check the signature of an image before they install it.
+#
+# VIP from Cilium LB-IPAM, see ../cilium-lb/namespace-note.md. As for mosquitto,
+# externalTrafficPolicy is Cluster because the node that announces the VIP is usually not the one
+# with the pod. The client address is lost on the way, so the firewall decides who gets here
+# (`<iot-subnet> -> 10.20.13.101:80`).
+apiVersion: v1
+kind: Service
+metadata:
+  name: lanot-hub-firmware
+  namespace: lanot-hub-production
+  annotations:
+    lbipam.cilium.io/ips: "10.20.13.101"
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector:
+    app: lanot-hub
+  ports:
+  - name: firmware
+    port: 80
+    targetPort: firmware
+    protocol: TCP

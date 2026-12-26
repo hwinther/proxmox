@@ -467,7 +467,7 @@ Bonus: the Cilium **1.19** config key is **`enable-egress-gateway`**, not the ol
 The egress gateway does nothing for **inbound**. If the workload is reached on a fixed LAN IP via a
 **Cilium LoadBalancer** service, that VIP must be in the **`CiliumLoadBalancerIPPool`**
 ([`clusters/production/apps/cilium-lb/ciliumloadbalancerippool.yaml`](../../clusters/production/apps/cilium-lb/ciliumloadbalancerippool.yaml),
-currently a **single** address `10.20.13.100`) and announced by the **L2 policy** (currently
+currently `10.20.13.100`–`10.20.13.101`) and announced by the **L2 policy** (currently
 control-plane nodes only). Expanding the pool / announcement is a **proxmox-repo** change, separate
 from both the egress policy and the workload manifests.
 

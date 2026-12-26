@@ -3,8 +3,8 @@
 Cluster-scoped Cilium CRs that turn `Service type: LoadBalancer` into a real,
 ARP-reachable VIP on the node L2 (`10.20.13.0/24`) — no MetalLB.
 
-- **`ciliumloadbalancerippool.yaml`** — the assignable VIP range. Currently a
-  single address reserved for the MQTT broker.
+- **`ciliumloadbalancerippool.yaml`** — the assignable VIP range, with one
+  address for each service listed below.
 - **`ciliuml2announcementpolicy.yaml`** — makes Cilium ARP-announce LB VIPs on
   `eth0`. One node is elected per service (k8s Lease) with automatic failover.
 
@@ -33,9 +33,13 @@ LB-IPAM itself is already enabled in this Cilium build (`enable-lb-ipam=true`),
 so the pool below assigns immediately; without the L2 prerequisite the VIP is
 assigned but unreachable.
 
-## VIP
+## VIPs
 
 `10.20.13.100` — reserved here for `mosquitto-production/mosquitto`. Must stay
 outside the DHCP range and unused elsewhere. IoT/ESP clients on other VLANs
 reach it via normal L3 routing (router/firewall must permit
 `<iot-subnet> -> 10.20.13.100:1883`).
+
+`10.20.13.101` — reserved here for `lanot-hub-production/lanot-hub-firmware`
+(firmware images over plain HTTP, for ESP8266). Same conditions; the firewall
+must permit `<iot-subnet> -> 10.20.13.101:80`, and only that subnet.
