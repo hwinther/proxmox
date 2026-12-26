@@ -14,7 +14,7 @@
 # builder is `latest-dev` (same Python plus pip and a shell), and the two images have to be bumped
 # together so the packages pip installs match the runtime's Python.
 
-FROM cgr.dev/chainguard/python:latest-dev@sha256:5d13bf641363d42f0427273db2ee330ed8c6a1137bc2b838d8fd487475013e74 AS builder
+FROM cgr.dev/chainguard/python:latest-dev@sha256:4c61dd87ad071360d0e20300b582792acdf241620ca7ff2e94d9906ef783fb98 AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
@@ -28,7 +28,7 @@ COPY requirements.txt .
 # and its sdist then builds the pure-Python fallback, fine for reading devices.yaml once.
 RUN pip install --target=/deps --prefer-binary -r requirements.txt
 
-FROM cgr.dev/chainguard/python:latest@sha256:e4f5806c31dcca9ad007ed4a938c2631db164e0e8947a20e086607ca772c668f AS final
+FROM cgr.dev/chainguard/python:latest@sha256:7a4e243d92ce8af16120ca813b7ce38df49cc2c1c1e90d7a605b32a7c12f9146 AS final
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/deps
