@@ -4,7 +4,8 @@
 # out-of-band Secret (lanot-hub-secrets.md). The tag below is the promotion gate.
 #
 # The PVC (lanot-hub-state, 1Gi) gets the default StorageClass and has no PBS backup: it only holds
-# which discovered devices are approved, and they can be approved again.
+# which discovered devices are approved, and they can be approved again, and firmware images, which
+# the hub fetches again from the GitHub releases.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
@@ -13,7 +14,7 @@ spec:
   interval: 10m
   url: oci://ghcr.io/hwinther/lanot/manifests
   ref:
-    tag: 0.1.1
+    tag: 0.3.0
   # Only artifacts signed by the lanot container workflow at a hub-v* tag are applied. Plain v* tags
   # in that repo are firmware releases.
   verify:

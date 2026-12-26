@@ -19,3 +19,6 @@ spec:
     - ports:
       - port: "8080"
         protocol: TCP
+      # Firmware images only (GET /firmware/...), routed without Authelia: devices cannot log in.
+      - port: "8081"
+        protocol: TCP

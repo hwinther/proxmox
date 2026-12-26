@@ -21,6 +21,9 @@ spec:
     ports:
     - port: 8080
       protocol: TCP
+    # Firmware images only, routed without Authelia: devices cannot log in.
+    - port: 8081
+      protocol: TCP
   egress:
   # DNS comes from the netpol-baseline component.
   # The devices: HTTP (8080) and discovery (UDP 9195). Their addresses are private and this repo is
@@ -38,3 +41,16 @@ spec:
       protocol: TCP
     - port: 9195
       protocol: UDP
+  # Firmware images from the GitHub releases of hwinther/lanot. GitHub's addresses change, so this is
+  # HTTPS to the internet without the private ranges.
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 169.254.0.0/16
+    ports:
+    - port: 443
+      protocol: TCP
