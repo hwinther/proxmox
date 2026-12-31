@@ -88,3 +88,57 @@ spec:
     justification: "vulnerable_code_not_in_execute_path"
     impactStatement: "No Python TLS server in the image; fa-mlat-client only opens client connections."
     expiredOnFix: true
+---
+# Scanner false positive in our .NET 11 images. CVE-2026-88092 (Kestrel request smuggling) was fixed
+# in ASP.NET Core 11.0.0-rc.2 according to Microsoft (GHSA-rv87-ccxw-8ggf), but NVD lists every
+# version above 11.0.0 as affected with no upper bound, so Grype's CPE match flags 11.0.1 and later.
+# Grype reports the match as "fixed" (the 8.0, 9.0 and 10.0 versions), so expiredOnFix must stay
+# false here or the exception would never apply. Remove it when NVD corrects the range
+# (docs/backlog.md, item 13d).
+apiVersion: kubescape.io/v1beta1
+kind: ClusterSecurityException
+metadata:
+  name: aspnetcore-11-nvd-range-false-positive
+spec:
+  author: "proxmox repo (GitOps)"
+  reason: "NVD has no upper bound for ASP.NET Core 11; Microsoft fixed CVE-2026-88092 in 11.0.0-rc.2."
+  match:
+    images:
+    - "ghcr.io/hwinther/clutterstock/api"
+    - "ghcr.io/hwinther/skylens/api"
+    - "ghcr.io/hwinther/test/api"
+  vulnerabilities:
+  - vulnerability:
+      id: "CVE-2026-88092"
+    status: "not_affected"
+    justification: "vulnerable_code_not_present"
+    impactStatement: "The images run ASP.NET Core 11.0.1 or later; the fix is in 11.0.0-rc.2."
+---
+# Module::Load (part of perl-base) in piaware's Debian trixie base. Both need an attacker who chooses
+# the module name that a Perl program loads. Debian has fixed only sid (perl 5.44.0-4, checked
+# 2026-12-31). expiredOnFix brings the finding back once trixie ships a fix, so a rebuild picks it up.
+apiVersion: kubescape.io/v1beta1
+kind: ClusterSecurityException
+metadata:
+  name: piaware-perl-module-load
+spec:
+  author: "proxmox repo (GitOps)"
+  reason: "No fixed perl-base in Debian trixie yet."
+  match:
+    images:
+    - "ghcr.io/hwinther/wsh-rtl-sdr/piaware"
+  vulnerabilities:
+  - vulnerability:
+      id: "CVE-2026-151128"
+    status: "affected"
+    actionStatement: "No fixed perl in Debian trixie. Needs an attacker-chosen module name. Risk accepted until Debian ships a fix."
+    response:
+    - can_not_fix
+    expiredOnFix: true
+  - vulnerability:
+      id: "CVE-2026-151129"
+    status: "affected"
+    actionStatement: "No fixed perl in Debian trixie. Needs an attacker-chosen module name. Risk accepted until Debian ships a fix."
+    response:
+    - can_not_fix
+    expiredOnFix: true
