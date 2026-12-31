@@ -21,6 +21,15 @@ rules:
   verbs:
   - get
   - list
+# The CVE exceptions, to check that one is in place and matches the image.
+- apiGroups:
+  - kubescape.io
+  resources:
+  - clustersecurityexceptions
+  - securityexceptions
+  verbs:
+  - get
+  - list
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
