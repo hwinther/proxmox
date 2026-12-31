@@ -105,6 +105,7 @@ spec:
   match:
     images:
     - "ghcr.io/hwinther/clutterstock/api"
+    - "ghcr.io/hwinther/pbs-browser/app"
     - "ghcr.io/hwinther/skylens/api"
     - "ghcr.io/hwinther/test/api"
   vulnerabilities:
