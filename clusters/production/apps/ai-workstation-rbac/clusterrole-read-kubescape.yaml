@@ -1,0 +1,39 @@
+# Read-only access to the Kubescape vulnerability reports and image SBOMs, which
+# ClusterRole "view" does not cover. Needed to see which CVE and package is
+# behind a KubescapeOwnImageCriticalVulnerabilities alert. The other kinds in
+# this API group (network and container profiles, configuration scans) are left
+# out on purpose.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-workstation-read-kubescape
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+rules:
+- apiGroups:
+  - spdx.softwarecomposition.kubescape.io
+  resources:
+  - vulnerabilitymanifests
+  - vulnerabilitymanifestsummaries
+  - vulnerabilitysummaries
+  - sbomsyfts
+  verbs:
+  - get
+  - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-workstation-read-kubescape
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-workstation-read-kubescape
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: ai-workstation
