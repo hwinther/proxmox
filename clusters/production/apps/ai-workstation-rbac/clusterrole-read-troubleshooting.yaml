@@ -1,0 +1,72 @@
+# Read-only access to cluster-scoped and custom resources that ClusterRole
+# "view" does not cover, for troubleshooting: node health, Gateway API routing,
+# CloudNativePG clusters and backups, aggregated API availability, and who holds
+# which cluster-wide rights. No Secrets, no exec, no write access.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-workstation-read-troubleshooting
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - gateway.networking.k8s.io
+  resources:
+  - gateways
+  - httproutes
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - postgresql.cnpg.io
+  resources:
+  - clusters
+  - backups
+  - scheduledbackups
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apiregistration.k8s.io
+  resources:
+  - apiservices
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterroles
+  - clusterrolebindings
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-workstation-read-troubleshooting
+  labels:
+    app.kubernetes.io/name: ai-workstation-rbac
+    app.kubernetes.io/part-of: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-workstation-read-troubleshooting
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: ai-workstation
