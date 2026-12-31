@@ -6,3 +6,4 @@ resources:
 - clusterrole-delete-pods-jobs.yaml
 - clusterrole-read-crds.yaml
 - clusterrole-read-kubescape.yaml
+- clusterrole-read-troubleshooting.yaml
