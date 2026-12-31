@@ -173,6 +173,12 @@ When you finish or re-check an item, update it here in the same PR.
 - **Do:** in the wsh-rtl-sdr repo, make the embedded SBOM match what scanners should see. For example, store it outside the paths Syft catalogs, or give its components a purl without the `distro=alpine` qualifier as generic/static components. Rebuild, then confirm Kubescape no longer reports zlib for those images, and remove the exception.
 - **Done when:** the exception is gone and no Alpine packages show up in the Debian-based images' vulnerability manifests.
 
+### 13d. ASP.NET Core 11 exception until NVD fixes its range (new 2026-12-31)
+
+- **State:** NVD lists every ASP.NET Core version above 11.0.0 as affected by CVE-2026-88092, while Microsoft fixed it in 11.0.0-rc.2. Kubescape therefore reports one critical CVE in each .NET 11 API image. It is suppressed for the three API images in `bases/kubescape-exceptions/cluster-security-exceptions.yaml` (`aspnetcore-11-nvd-range-false-positive`). The exception cannot expire by itself, because Grype already reports the CVE as fixed for the older release lines.
+- **Do:** check the CPE ranges on the NVD page now and then. A new .NET 11 image outside the list will show the same finding.
+- **Done when:** NVD has an upper bound for 11.0 and the exception is removed.
+
 ### 13b. Leftovers after removing mqttui (owner)
 
 - **State:** the mqttui web inspector was removed from `mosquitto-production` on 2026-11-20 (unmaintained since 2026-03; its image carried 155 critical CVEs). Flux prunes the Deployment, route and policies. Two things Flux does not own stay behind.
