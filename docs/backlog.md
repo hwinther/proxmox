@@ -175,7 +175,7 @@ When you finish or re-check an item, update it here in the same PR.
 
 ### 13d. ASP.NET Core 11 exception until NVD fixes its range (new 2026-12-31)
 
-- **State:** NVD lists every ASP.NET Core version above 11.0.0 as affected by CVE-2026-88092, while Microsoft fixed it in 11.0.0-rc.2. Kubescape therefore reports one critical CVE in each .NET 11 API image. It is suppressed for the three API images in `bases/kubescape-exceptions/cluster-security-exceptions.yaml` (`aspnetcore-11-nvd-range-false-positive`). The exception cannot expire by itself, because Grype already reports the CVE as fixed for the older release lines.
+- **State:** NVD lists every ASP.NET Core version above 11.0.0 as affected by CVE-2026-88092, while Microsoft fixed it in 11.0.0-rc.2. Kubescape therefore reports one critical CVE in each .NET 11 API image. It is suppressed for our .NET 11 images in `bases/kubescape-exceptions/cluster-security-exceptions.yaml` (`aspnetcore-11-nvd-range-false-positive`). The exception cannot expire by itself, because Grype already reports the CVE as fixed for the older release lines.
 - **Do:** check the CPE ranges on the NVD page now and then. A new .NET 11 image outside the list will show the same finding.
 - **Done when:** NVD has an upper bound for 11.0 and the exception is removed.
 
