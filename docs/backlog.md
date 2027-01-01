@@ -120,7 +120,8 @@ When you finish or re-check an item, update it here in the same PR.
 
 - **State (2026-12-19):** the PVC backups are pinned to their app's node, use `concurrencyPolicy: Forbid` and have no `activeDeadlineSeconds`. A pod that cannot be scheduled keeps its Job active, so the CronJob skips every later run without failing anything. This happened for 12–14 hours on 2026-12-02 (item 8) and for more than three days from 2026-12-16 (item 5b). Not checked: whether any alert covers a backup CronJob whose last success is old.
 - **State (2027-01-01):** it happened again to four backups (item 5b). `KubeJobNotCompleted` fired for each, 12 hours after the Job was created, so a stuck Job does raise an alert. The Jobs finished once memory was free; no later run was skipped.
-- **Do:** add an `activeDeadlineSeconds` to the backup Jobs (longer than the slowest real run), so a stuck Job fails and the next night starts a fresh pod. Add or confirm an alert on `time() - kube_cronjob_status_last_successful_time` for the `*-pbs-backup` CronJobs that are not suspended. Then move memory off prod01 (item 5b), which is the cause.
+- **Change (2027-01-01):** every backup CronJob has `activeDeadlineSeconds: 3600` (the slowest run in 20 days took 74 seconds). A stuck Job now fails after an hour, `KubeJobFailed` fires 15 minutes later and the next night starts a fresh pod. The missed backup is not retried by itself; once the cause is fixed, run it with `kubectl create job --from=cronjob/<name>`.
+- **Do:** add an alert on `time() - kube_cronjob_status_last_successful_time` for the `*-pbs-backup` CronJobs that are not suspended. Then move memory off prod01 (item 5b), which is the cause.
 - **Done when:** a backup pod that cannot be scheduled raises an alert within a day and does not block the following night.
 
 ### 9. Containers without a memory request
