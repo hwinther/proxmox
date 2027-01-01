@@ -46,7 +46,7 @@ jobs:
             packages: read
             security-events: write
             pull-requests: write
-        uses: hwinther/reusable-workflows/.github/workflows/build-and-scan-docker.yml@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
+        uses: hwinther/reusable-workflows/.github/workflows/build-and-scan-docker.yml@a7852dbd317783ddc1aa1e2e9badfecb0111fecc # v2.55.1
         with:
             container_registry: ghcr.io
             container_image_name_postfix: esp-poller
@@ -67,7 +67,7 @@ jobs:
             actions: write
             security-events: write
             pull-requests: write
-        uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@a06a4e2c50c67c1c7e8cef8985971b07d5b3479e # v2.54.0
+        uses: hwinther/reusable-workflows/.github/workflows/docker-container.yml@a7852dbd317783ddc1aa1e2e9badfecb0111fecc # v2.55.1
         with:
             container_registry: ghcr.io
             # ghcr.io/<repo-owner>/<repo>/<postfix> → ghcr.io/hwinther/proxmox/esp-poller
