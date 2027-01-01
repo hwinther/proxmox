@@ -115,6 +115,23 @@ spec:
     volumes:
     - name: headlamp-plugins
       emptyDir: {}
+    # Keep off the 8 GiB controllers: requests on k0s-prod01 reached 99 % and left the nightly backup
+    # pods that are pinned there Pending (docs/backlog.md items 5b and 8a). Preferred, so it still
+    # schedules if nothing else fits. Same terms as Loki and Alertmanager in observability.
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: node-role.kubernetes.io/control-plane
+              operator: DoesNotExist
+        - weight: 100
+          preference:
+            matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]
     ingress:
       enabled: false
     resources:
