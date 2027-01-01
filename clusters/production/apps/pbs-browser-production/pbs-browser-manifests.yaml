@@ -45,3 +45,32 @@ spec:
     substitute:
       APP_HOST: pbs-browser.mgmt.wsh.no
       OTEL_EXPORTER_OTLP_HTTP_ENDPOINT: http://obs-otel-collector.observability-production.svc.cluster.local:4318
+  patches:
+  - target:
+      kind: Deployment
+      name: pbs-browser
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: pbs-browser
+      spec:
+        template:
+          spec:
+            # Keep off the 8 GiB controllers: requests on k0s-prod01 reached 99 % and left the nightly backup
+            # pods that are pinned there Pending (docs/backlog.md items 5b and 8a). Preferred, so it still
+            # schedules if nothing else fits. Same terms as Loki and Alertmanager in observability.
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: NotIn
+                      values: [k0s-prod01.k0s.wsh.no, k0s-prod02.k0s.wsh.no]

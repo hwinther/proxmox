@@ -53,6 +53,7 @@ When you finish or re-check an item, update it here in the same PR.
 - **State (2026-12-25):** prod01 froze again for ~14 minutes, 01:00-01:14 UTC, with Grafana and Home Assistant already moved away.
   - Same signature: load 160-185, 150-180 blocked processes, node-exporter gaps, almost no IO or memory pressure on the Proxmox host, no reboot.
   - Before it, prod01 had ~1.6 GiB MemAvailable and 560-920 major page faults/s. About 30 pods restarted. Afterwards it has 2.7-2.9 GiB available and few faults, so moving pods only buys days.
+- **State (2027-01-01):** requests on prod01 were 5276 of 5290 Mi, after one pbs-browser and two adminer pods moved there on 2026-12-31. Four backup pods stayed Pending for 15-18 hours (item 8a) until Headlamp was restarted onto another node. Headlamp, adminer and pbs-browser now prefer to stay off prod01 and prod02.
 - **Do:**
   - raise prod01 from 8 to 12 GiB (host-side, owner): drain it, shut the VM down, set the memory, start it, uncordon. The host has had ~12 GiB free since 2026-12-14, so ~8 GiB is left. It has no swap, and its two 31 GiB desktop VMs cannot run at the same time as each other, before or after this change.
   - afterwards allocatable grows by 4 GiB too, so check that new pods do not fill it. If they do, raise the `controller` profile reservation (2.5 GiB; ~2.7 GiB was used outside pods on 2026-12-22).
@@ -118,6 +119,7 @@ When you finish or re-check an item, update it here in the same PR.
 ### 8a. A Pending backup pod blocks every later run (new 2026-12-19)
 
 - **State (2026-12-19):** the PVC backups are pinned to their app's node, use `concurrencyPolicy: Forbid` and have no `activeDeadlineSeconds`. A pod that cannot be scheduled keeps its Job active, so the CronJob skips every later run without failing anything. This happened for 12–14 hours on 2026-12-02 (item 8) and for more than three days from 2026-12-16 (item 5b). Not checked: whether any alert covers a backup CronJob whose last success is old.
+- **State (2027-01-01):** it happened again to four backups (item 5b). `KubeJobNotCompleted` fired for each, 12 hours after the Job was created, so a stuck Job does raise an alert. The Jobs finished once memory was free; no later run was skipped.
 - **Do:** add an `activeDeadlineSeconds` to the backup Jobs (longer than the slowest real run), so a stuck Job fails and the next night starts a fresh pod. Add or confirm an alert on `time() - kube_cronjob_status_last_successful_time` for the `*-pbs-backup` CronJobs that are not suspended. Then move memory off prod01 (item 5b), which is the cause.
 - **Done when:** a backup pod that cannot be scheduled raises an alert within a day and does not block the following night.
 
